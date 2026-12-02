@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
 import { cn } from '@/lib/utils/cn';
 
 interface ViewInRoomPreviewProps {
@@ -11,14 +10,14 @@ interface ViewInRoomPreviewProps {
 }
 
 const SCALE_PRESETS = [
-  { id: 'A3', label: 'A3 · 30 × 42 cm', frameClass: 'w-28 aspect-[3/4]' },
-  { id: 'A2', label: 'A2 · 42 × 59 cm', frameClass: 'w-36 aspect-[3/4]' },
-  { id: 'A1', label: 'A1 · 59 × 84 cm', frameClass: 'w-44 aspect-[3/4]' },
+  { id: 'A3', label: 'A3 · 30 × 42 cm', baseMaxClass: 'max-w-32 max-h-40' },
+  { id: 'A2', label: 'A2 · 42 × 59 cm', baseMaxClass: 'max-w-44 max-h-52' },
+  { id: 'A1', label: 'A1 · 59 × 84 cm', baseMaxClass: 'max-w-56 max-h-64' },
 ] as const;
 
 /**
  * Light architectural wall-scale visualizer comparing framed print sizes
- * above a minimal gallery credenza silhouette.
+ * while adapting frame proportions to the photo's natural aspect ratio.
  */
 export function ViewInRoomPreview({
   imageUrl,
@@ -26,13 +25,18 @@ export function ViewInRoomPreview({
   selectedFinish,
 }: ViewInRoomPreviewProps) {
   const [scaleId, setScaleId] = useState<'A3' | 'A2' | 'A1'>('A2');
+  const [aspectRatio, setAspectRatio] = useState<number>(0.75);
+
   const activeScale =
     SCALE_PRESETS.find((s) => s.id === scaleId) ?? SCALE_PRESETS[1];
 
   const finishLower = (selectedFinish || '').toLowerCase();
   const isAsh = finishLower.includes('ash');
   const isCanvas = finishLower.includes('canvas');
-  const isSteel = finishLower.includes('steel') || finishLower.includes('aluminum');
+  const isSteel =
+    finishLower.includes('steel') || finishLower.includes('aluminum');
+
+  const isWide = aspectRatio >= 1.1;
 
   return (
     <div className="relative flex h-full w-full flex-col justify-between bg-surface p-card">
@@ -63,8 +67,7 @@ export function ViewInRoomPreview({
       <div className="relative my-auto flex flex-col items-center justify-center py-4">
         <div
           className={cn(
-            'relative transition-all duration-300 shadow-gallery',
-            activeScale.frameClass,
+            'relative inline-flex items-center justify-center transition-all duration-300 shadow-gallery',
             isCanvas
               ? 'border border-hairline p-0'
               : isAsh
@@ -74,15 +77,28 @@ export function ViewInRoomPreview({
                   : 'border-4 border-ink bg-pure p-3',
           )}
         >
-          <div className="relative h-full w-full overflow-hidden bg-surface">
-            <Image
-              src={imageUrl}
-              alt={title}
-              fill
-              sizes="(max-width: 768px) 50vw, 25vw"
-              className="object-cover"
-            />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={imageUrl}
+            src={imageUrl}
+            alt={title}
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                setAspectRatio(img.naturalWidth / img.naturalHeight);
+              }
+            }}
+            className={cn(
+              'block object-contain transition-all duration-300',
+              isWide
+                ? scaleId === 'A3'
+                  ? 'max-h-36 max-w-44'
+                  : scaleId === 'A2'
+                    ? 'max-h-44 max-w-56'
+                    : 'max-h-52 max-w-64'
+                : activeScale.baseMaxClass,
+            )}
+          />
         </div>
 
         <span className="mt-4 text-xs font-medium text-ink-secondary">

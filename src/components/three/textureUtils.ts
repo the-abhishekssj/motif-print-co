@@ -2,6 +2,57 @@ import * as THREE from 'three';
 import { getStudioPalette, type StudioPalette } from '@/lib/theme/tokens';
 import { resolve3DTextureUrl } from '@/lib/utils/format';
 
+export interface LoadedArtworkTexture {
+  texture: THREE.Texture;
+  aspectRatio: number;
+}
+
+/**
+ * Computes [width, height] inside a printable bounding box while strictly preserving
+ * the source image's natural aspect ratio (width / height).
+ */
+export function fitWithinBounds(
+  aspectRatio: number,
+  maxWidth: number,
+  maxHeight: number,
+): [number, number] {
+  const safeAspect =
+    Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 1;
+  if (safeAspect >= maxWidth / maxHeight) {
+    return [maxWidth, maxWidth / safeAspect];
+  }
+  return [maxHeight * safeAspect, maxHeight];
+}
+
+/**
+ * Computes physical cylindrical wrap height and arc angle (thetaLength in radians)
+ * so wrapped artwork on mugs, mason jars, and bottles preserves its true aspect ratio
+ * without stretching or colliding with handles.
+ */
+export function fitCylinderWrap(
+  aspectRatio: number,
+  radius: number,
+  maxHeight: number,
+  maxArcRadians: number,
+): { height: number; thetaLength: number } {
+  const safeAspect =
+    Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 1;
+  const maxArcWidth = radius * maxArcRadians;
+  const widthAtMaxHeight = maxHeight * safeAspect;
+
+  if (widthAtMaxHeight <= maxArcWidth) {
+    return {
+      height: maxHeight,
+      thetaLength: Math.max(0.08, widthAtMaxHeight / radius),
+    };
+  }
+
+  return {
+    height: Math.max(0.35, maxArcWidth / safeAspect),
+    thetaLength: maxArcRadians,
+  };
+}
+
 /**
  * Generates a lightweight procedural linen/paper grain bump map purely in memory
  * for textured canvas and fine-art print surfaces without external texture fetches.
@@ -39,7 +90,9 @@ export function createPaperGrainTexture(): THREE.CanvasTexture | null {
 /**
  * Creates a clean monochrome fallback texture from CSS tokens when an image is loading or unavailable.
  */
-export function createFallbackStudioTexture(palette: StudioPalette): THREE.CanvasTexture | null {
+export function createFallbackStudioTexture(
+  palette: StudioPalette,
+): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -69,11 +122,12 @@ export function createFallbackStudioTexture(palette: StudioPalette): THREE.Canva
 }
 
 /**
- * Loads a Texture safely across local /uploads, blob: visitor photos, and proxied URLs.
+ * Loads a Texture safely across local /uploads, blob: visitor photos, and proxied URLs,
+ * returning both the Three.js Texture and its exact natural aspect ratio (width / height).
  */
 export function loadSafeTexture(
   sourceUrl: string,
-  onLoaded: (texture: THREE.Texture) => void,
+  onLoaded: (result: LoadedArtworkTexture) => void,
   onFallback: () => void,
 ): () => void {
   let cancelled = false;
@@ -95,12 +149,19 @@ export function loadSafeTexture(
         loaded.dispose();
         return;
       }
+      const img = loaded.image as
+        | { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number }
+        | undefined;
+      const w = img?.naturalWidth || img?.width || 1;
+      const h = img?.naturalHeight || img?.height || 1;
+      const aspectRatio = h > 0 ? w / h : 1;
+
       loaded.colorSpace = THREE.SRGBColorSpace;
       loaded.anisotropy = 8;
       loaded.wrapS = THREE.ClampToEdgeWrapping;
       loaded.wrapT = THREE.ClampToEdgeWrapping;
       loaded.needsUpdate = true;
-      onLoaded(loaded);
+      onLoaded({ texture: loaded, aspectRatio });
     },
     undefined,
     () => {
@@ -128,7 +189,11 @@ export function resolveFinishTone(
       isCanvas: true,
     };
   }
-  if (normalized.includes('ash') || normalized.includes('wood') || normalized.includes('natural')) {
+  if (
+    normalized.includes('ash') ||
+    normalized.includes('wood') ||
+    normalized.includes('natural')
+  ) {
     return {
       color: palette.hairline,
       metalness: 0.06,
