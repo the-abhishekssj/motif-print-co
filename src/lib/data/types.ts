@@ -104,6 +104,7 @@ export interface AnalyticsOverview {
   total_products: number;
   new_inquiries: number;
   storage_mode: 'supabase' | 'local';
+  schema_pending?: boolean;
   products: ProductAnalyticsItem[];
 }
 

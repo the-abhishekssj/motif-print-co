@@ -108,6 +108,16 @@ export function AnalyticsTab({
 
   return (
     <div className="space-y-8">
+      {overview.schema_pending ? (
+        <div className="rounded-subtle border border-studio-warning/30 bg-studio-warning/10 p-4 text-sm text-ink">
+          <strong className="font-semibold">One quick step left in Supabase:</strong>{' '}
+          Your site sees your Supabase keys, but the database tables don&apos;t
+          exist yet. Open your Supabase Dashboard → <strong>SQL Editor</strong>,
+          paste the contents of <code className="font-medium">supabase/schema.sql</code>,
+          and click <strong>Run</strong> to enable saving edits and live analytics.
+        </div>
+      ) : null}
+
       {/* Studio KPI Cards */}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-subtle border border-hairline bg-pure p-card-sm">

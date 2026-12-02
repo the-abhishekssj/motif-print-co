@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import fs from 'fs/promises';
+import os from 'os';
 import path from 'path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
@@ -23,8 +24,21 @@ import type {
 } from '@/lib/data/types';
 import { slugify } from '@/lib/utils/format';
 
-const LOCAL_DB_PATH = path.join(process.cwd(), 'data', 'motif-db.json');
+const LOCAL_DB_PATH = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'motif-db.json')
+  : path.join(process.cwd(), 'data', 'motif-db.json');
 const LOCAL_UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads');
+
+function isMissingTableError(err: { code?: string; message?: string } | null): boolean {
+  if (!err) return false;
+  const msg = (err.message || '').toLowerCase();
+  return (
+    err.code === 'PGRST205' ||
+    err.code === '42P01' ||
+    msg.includes('schema cache') ||
+    msg.includes('does not exist')
+  );
+}
 
 // Serializes local JSON file writes to prevent race conditions under concurrent telemetry pings.
 let localWriteQueue: Promise<unknown> = Promise.resolve();
@@ -223,7 +237,14 @@ export async function getProducts(options?: {
       query = query.eq('is_published', true);
     }
     const { data, error } = await query;
-    if (error) throw new Error(`Supabase getProducts error: ${error.message}`);
+    if (error) {
+      if (isMissingTableError(error)) {
+        return includeUnpublished
+          ? [...INITIAL_PRODUCTS]
+          : INITIAL_PRODUCTS.filter((p) => p.is_published);
+      }
+      throw new Error(`Supabase getProducts error: ${error.message}`);
+    }
     return (data ?? []) as Product[];
   }
 
@@ -250,7 +271,16 @@ export async function getProductBySlug(
       query = query.eq('is_published', true);
     }
     const { data, error } = await query.maybeSingle();
-    if (error) throw new Error(`Supabase getProductBySlug error: ${error.message}`);
+    if (error) {
+      if (isMissingTableError(error)) {
+        return (
+          INITIAL_PRODUCTS.find(
+            (p) => p.slug === slug && (includeUnpublished || p.is_published),
+          ) ?? null
+        );
+      }
+      throw new Error(`Supabase getProductBySlug error: ${error.message}`);
+    }
     return (data as Product | null) ?? null;
   }
 
@@ -421,7 +451,10 @@ export async function recordProductEvent(payload: {
       duration_seconds: safeDuration,
       created_at: now,
     });
-    if (error) throw new Error(`Supabase telemetry error: ${error.message}`);
+    if (error) {
+      if (isMissingTableError(error)) return;
+      throw new Error(`Supabase telemetry error: ${error.message}`);
+    }
     return;
   }
 
@@ -453,6 +486,19 @@ export async function getAnalyticsOverview(): Promise<AnalyticsOverview> {
       supabase.from('product_events').select('*'),
       supabase.from('inquiries').select('*'),
     ]);
+    if (
+      isMissingTableError(productsRes.error) ||
+      isMissingTableError(eventsRes.error) ||
+      isMissingTableError(inquiriesRes.error)
+    ) {
+      const overview = aggregateAnalytics(
+        INITIAL_PRODUCTS,
+        [],
+        [],
+        mode,
+      );
+      return { ...overview, schema_pending: true };
+    }
     if (productsRes.error) throw new Error(productsRes.error.message);
     if (eventsRes.error) throw new Error(eventsRes.error.message);
     if (inquiriesRes.error) throw new Error(inquiriesRes.error.message);
@@ -477,7 +523,10 @@ export async function getInquiries(): Promise<Inquiry[]> {
       .from('inquiries')
       .select('*')
       .order('created_at', { ascending: false });
-    if (error) throw new Error(`Supabase getInquiries error: ${error.message}`);
+    if (error) {
+      if (isMissingTableError(error)) return [];
+      throw new Error(`Supabase getInquiries error: ${error.message}`);
+    }
     return (data ?? []) as Inquiry[];
   }
 
@@ -565,7 +614,10 @@ export async function getStudioSettings(): Promise<StudioSettings> {
       .select('*')
       .eq('id', 'default')
       .maybeSingle();
-    if (error) throw new Error(`Supabase getStudioSettings error: ${error.message}`);
+    if (error) {
+      if (isMissingTableError(error)) return INITIAL_SETTINGS;
+      throw new Error(`Supabase getStudioSettings error: ${error.message}`);
+    }
     if (data) {
       return { ...INITIAL_SETTINGS, ...(data as Partial<StudioSettings>) };
     }

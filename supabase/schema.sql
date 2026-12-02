@@ -1,5 +1,5 @@
--- Motif Print Co. Supabase Schema (Free Tier Compatible)
--- Run this in your Supabase Dashboard -> SQL Editor when switching from Local Mode to Cloud Mode.
+-- Motif Print Co. Supabase Schema & Starter Seed (Free Tier Compatible)
+-- Run this in your Supabase Dashboard -> SQL Editor. Safe to re-run anytime.
 
 create extension if not exists "pgcrypto";
 
@@ -53,10 +53,10 @@ create table if not exists public.studio_settings (
   id text primary key default 'default',
   studio_name text not null default 'Motif Print Co.',
   tagline text not null default 'Architectural Photo Printing, Custom Framing & Object Craft.',
-  phone text not null default '+91 98200 00000',
-  whatsapp_number text not null default '919820000000',
+  phone text not null default '+91 98200 41200',
+  whatsapp_number text not null default '919820041200',
   email text not null default 'studio@motifprint.co',
-  address text not null default 'Studio 04, Kala Ghoda Design Precinct, Mumbai 400001',
+  address text not null default 'Studio 04, Kala Ghoda Design Precinct, Fort, Mumbai 400001',
   hours text not null default 'Tue – Sun · 11:00 AM – 8:00 PM',
   maps_url text not null default 'https://maps.google.com/?q=Kala+Ghoda+Mumbai',
   instagram_url text not null default 'https://instagram.com/motifprint.co',
@@ -64,25 +64,34 @@ create table if not exists public.studio_settings (
   updated_at timestamptz not null default now()
 );
 
+alter table public.studio_settings
+  add column if not exists instagram_url text not null default 'https://instagram.com/motifprint.co';
+alter table public.studio_settings
+  add column if not exists instagram_handle text not null default '@motifprint.co';
+
 -- Enable Row Level Security
 alter table public.products enable row level security;
 alter table public.product_events enable row level security;
 alter table public.inquiries enable row level security;
 alter table public.studio_settings enable row level security;
 
--- Public read policies for storefront
+-- Public storefront policies (idempotent)
+drop policy if exists "Public can read published products" on public.products;
 create policy "Public can read published products"
   on public.products for select
   using (is_published = true);
 
+drop policy if exists "Public can read studio settings" on public.studio_settings;
 create policy "Public can read studio settings"
   on public.studio_settings for select
   using (true);
 
+drop policy if exists "Public can log product telemetry" on public.product_events;
 create policy "Public can log product telemetry"
   on public.product_events for insert
   with check (true);
 
+drop policy if exists "Public can submit inquiries" on public.inquiries;
 create policy "Public can submit inquiries"
   on public.inquiries for insert
   with check (true);
@@ -92,6 +101,155 @@ insert into storage.buckets (id, name, public)
 values ('motif-assets', 'motif-assets', true)
 on conflict (id) do nothing;
 
+drop policy if exists "Public read access for motif-assets" on storage.objects;
 create policy "Public read access for motif-assets"
   on storage.objects for select
   using (bucket_id = 'motif-assets');
+
+-- Default Studio Settings Seed
+insert into public.studio_settings (
+  id, studio_name, tagline, phone, whatsapp_number, email, address, hours, maps_url, instagram_url, instagram_handle
+) values (
+  'default',
+  'Motif Print Co.',
+  'Architectural Photo Printing, Custom Framing & Object Craft.',
+  '+91 98200 41200',
+  '919820041200',
+  'studio@motifprint.co',
+  'Studio 04, Kala Ghoda Design Precinct, Fort, Mumbai 400001',
+  'Tue – Sun · 11:00 AM – 8:00 PM',
+  'https://maps.google.com/?q=Kala+Ghoda+Mumbai',
+  'https://instagram.com/motifprint.co',
+  '@motifprint.co'
+)
+on conflict (id) do nothing;
+
+-- Starter Product Showcase Seed
+insert into public.products (
+  id, slug, title, subtitle, description, category, model_type, starting_price_inr,
+  dimensions, material_spec, finishes, orientation, tone, image_url, gallery_urls, is_featured, is_published
+) values
+(
+  '11111111-1111-4111-8111-000000000001',
+  'brutalist-concrete-framed-print',
+  'Archival Framed Print & Textured Canvas',
+  'Museum Cotton Rag 310gsm · Hand-Milled Frame',
+  'Your photographs printed in ultra-high archival pigment resolution on museum-grade cotton rag or gallery-wrapped textured canvas. Inspect frame depth, mat proportions, and wall scale live before reaching out for custom sizing.',
+  'prints-frames', 'framed-print', 2490,
+  'A3 (30 × 42 cm) to A1 (60 × 84 cm) · Custom sizes',
+  'Hahnemuhle 310gsm Photo Rag · Anodized Aluminum / Raw Brass / Ash',
+  ARRAY['Raw Brushed Brass', 'Matte Slate Aluminum', 'Natural Ash Wood', 'Gallery Wrapped Canvas'],
+  'portrait', 'architectural',
+  '/placeholders/brutalist-courtyard.png',
+  ARRAY['/placeholders/brutalist-courtyard.png', '/placeholders/copper-dunes.png', '/placeholders/monochrome-botanical.jpg', '/placeholders/bauhaus-geometry.png'],
+  true, true
+),
+(
+  '11111111-1111-4111-8111-000000000002',
+  'monolith-ceramic-photo-mug',
+  'Monolith 360° Ceramic Photo Mug',
+  'Kiln-Fused Sublimation · 330ml Stoneware',
+  'Heavy-walled stoneware mug engineered for seamless edge-to-edge photographic wrapping. Dishwasher-safe kiln coating keeps rich shadows and warm highlights sharp without fading.',
+  'drinkware', 'mug', 649,
+  '9.5 cm Height × 8.2 cm Diameter · 330 ml',
+  'High-Density Glazed Ceramic · Satin or High-Gloss Coat',
+  ARRAY['Satin Matte Cream', 'Architectural Gloss White', 'Slate Rim Accent'],
+  'object', 'warm',
+  '/placeholders/copper-dunes.png',
+  ARRAY['/placeholders/copper-dunes.png', '/placeholders/brutalist-courtyard.png', '/placeholders/bauhaus-geometry.png'],
+  true, true
+),
+(
+  '11111111-1111-4111-8111-000000000003',
+  'atelier-mason-jar-mug',
+  'Studio Frosted Mason Jar Mug',
+  'Tempered Glass Vessel · Brushed Metal Lid',
+  'Handled glass mason jar mug featuring crisp translucent or frosted photo transfer. Ideal for studio desks, cold brews, and bespoke event gifting.',
+  'drinkware', 'mason-jar', 799,
+  '13.2 cm Height × 7.8 cm Diameter · 450 ml',
+  'Frosted Borosilicate Glass · Brushed Copper / Steel Screw Lid',
+  ARRAY['Frosted Matte Glass', 'Clear Gloss Glass'],
+  'object', 'vibrant',
+  '/placeholders/bauhaus-geometry.png',
+  ARRAY['/placeholders/bauhaus-geometry.png', '/placeholders/monochrome-botanical.jpg', '/placeholders/copper-dunes.png'],
+  true, true
+),
+(
+  '11111111-1111-4111-8111-000000000004',
+  'anodized-horizon-flask',
+  'Precision Insulated Print Flask',
+  'Double-Wall Stainless Steel · 600ml Wrap',
+  'Architectural vacuum-insulated flask with full radial artwork printing and leak-proof brushed metal cap. Built for crisp photography, geometric patterns, or studio branding.',
+  'drinkware', 'bottle', 1190,
+  '24 cm Height × 7.2 cm Diameter · 600 ml',
+  '304 Food-Grade Steel · Matte Powder Polymer Sublimation Coat',
+  ARRAY['Brushed Steel Cap', 'Copper Anodized Cap', 'Matte Slate Cap'],
+  'object', 'architectural',
+  '/placeholders/brutalist-courtyard.png',
+  ARRAY['/placeholders/brutalist-courtyard.png', '/placeholders/bauhaus-geometry.png', '/placeholders/copper-dunes.png'],
+  false, true
+),
+(
+  '11111111-1111-4111-8111-000000000005',
+  'atelier-heavy-canvas-tote',
+  'Atelier Heavyweight Canvas Tote',
+  '420gsm Organic Duck Canvas · Fine Art Print',
+  'Structured architectural tote bag with deep gusset and reinforced webbing straps. Printed using breathable pigment inks that preserve fine tonal detail in textile grain.',
+  'apparel-carry', 'tote-bag', 890,
+  '38 cm × 42 cm × 10 cm Gusset',
+  '420gsm Unbleached Cotton Canvas · Direct-to-Garment Pigment',
+  ARRAY['Natural Raw Canvas', 'Charcoal Slate Canvas'],
+  'square', 'monochrome',
+  '/placeholders/monochrome-botanical.jpg',
+  ARRAY['/placeholders/monochrome-botanical.jpg', '/placeholders/bauhaus-geometry.png', '/placeholders/brutalist-courtyard.png'],
+  true, true
+),
+(
+  '11111111-1111-4111-8111-000000000006',
+  'architectural-heavyweight-tee',
+  'Gallery Heavyweight Print T-Shirt',
+  '260gsm Combed Cotton · High-Density DTG',
+  'Boxy contemporary silhouette crafted from 260gsm combed cotton jersey. Large-format chest photo print with crisp edge fidelity and soft-hand pigment absorption.',
+  'apparel-carry', 't-shirt', 1290,
+  'Unisex XS – XXL · 28 × 36 cm Front Print Area',
+  '100% Combed Ring-Spun Cotton 260gsm · Ribbed Crew Collar',
+  ARRAY['Deep Slate Navy', 'Warm Paper Cream', 'Obsidian Charcoal'],
+  'object', 'monochrome',
+  '/placeholders/monochrome-botanical.jpg',
+  ARRAY['/placeholders/monochrome-botanical.jpg', '/placeholders/brutalist-courtyard.png', '/placeholders/copper-dunes.png'],
+  false, true
+),
+(
+  '11111111-1111-4111-8111-000000000007',
+  'sublimation-acrylic-keychain',
+  'Sublimation Optical Acrylic Keychain',
+  '5mm Cast Acrylic Slab · Brushed Brass Clasp',
+  'Jewel-clear cast acrylic slab with high-gloss reverse sublimation so your photograph or artwork shines through 5mm of polished crystal depth with zero surface scratching.',
+  'desk-objects', 'keychain', 349,
+  '5.5 cm × 7.5 cm × 5 mm Thickness',
+  'Optical-Grade Cast Acrylic · Brushed Brass / Steel Split Ring',
+  ARRAY['Brushed Brass Clasp', 'Stainless Steel Clasp'],
+  'object', 'vibrant',
+  '/placeholders/bauhaus-geometry.png',
+  ARRAY['/placeholders/bauhaus-geometry.png', '/placeholders/copper-dunes.png', '/placeholders/brutalist-courtyard.png'],
+  true, true
+),
+(
+  '11111111-1111-4111-8111-000000000008',
+  'warm-horizon-gallery-canvas',
+  'Stretched Gallery Textured Canvas',
+  '40mm Kiln-Dried Pine Stretcher · Archival Varnish',
+  'Museum-stretched poly-cotton textured canvas with wrapped mirror edges and satin UV protective coat. Tactile linen weave highlights warm landscapes and portraiture.',
+  'prints-frames', 'framed-print', 3200,
+  '40 × 30 cm up to 120 × 90 cm',
+  '410gsm Fine-Weave Cotton Canvas · 40mm Pine Profile',
+  ARRAY['Gallery Wrapped Canvas', 'Floating Brass Frame', 'Floating Slate Frame'],
+  'landscape', 'warm',
+  '/placeholders/copper-dunes.png',
+  ARRAY['/placeholders/copper-dunes.png', '/placeholders/brutalist-courtyard.png', '/placeholders/monochrome-botanical.jpg'],
+  false, true
+)
+on conflict (slug) do nothing;
+
+-- Refresh PostgREST schema cache immediately
+notify pgrst, 'reload schema';
