@@ -37,9 +37,6 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" asChild className="hidden sm:inline-flex">
-            <Link href="/admin">Studio CMS</Link>
-          </Button>
           <Button variant="primary" size="sm" asChild>
             <a
               href={buildWhatsAppUrl({ phone: settings.whatsapp_number })}

@@ -14,40 +14,34 @@ A minimalist, monochromatic light-theme showcase website, daylight 3D preview en
   - Gallery Heavyweight T-Shirts
   - Optical Sublimation Acrylic Keychains
   - Includes a zero-cost **"Try Your Own Photo"** button that previews visitor photos right in their browser.
-- **Private Studio Dashboard (`/admin`):**
+- **Private Studio Dashboard (`/admin`, unlisted from public navigation):**
+  - **Real Authentication:** Protected via Supabase Auth (`ADMIN_ALLOWED_EMAILS`) or salted `scrypt` credentials in `.env.local`, signed `HttpOnly` `SameSite=Strict` cookies, and brute-force rate limiting. Zero hardcoded/default passwords exist.
   - **Product Analytics:** Live visit counts, average visitor linger time, total dwell duration, and WhatsApp/Call/Quote click tracking per item.
   - **Catalog Manager:** Add, edit, hide, or delete products, paste Unsplash placeholder URLs, or upload local artwork files.
   - **Inquiry Inbox:** View and triage customer quote requests.
-  - **Studio Details:** Update phone, WhatsApp number, studio address, hours, and Google Maps link without touching code.
+  - **Studio Details:** Update phone, WhatsApp number, Instagram handle, address, hours, and Google Maps link without touching code.
 
 ---
 
-## Quick Start (Local Instant Mode — $0 Setup)
+## Quick Start & Admin Authentication Setup
 
-1. Install dependencies (already installed if you are in the project workspace):
+1. Install dependencies:
    ```bash
    pnpm install
    ```
-2. Start the website:
+2. **Set up your private Studio Admin account** (pick one option):
+   - **Local Mode (No cloud account needed yet):**
+     Run the setup helper to save your own email and salted password hash into `.env.local` (ignored by Git):
+     ```bash
+     node scripts/create-admin.mjs
+     ```
+   - **Supabase Cloud Mode ($0/month live hosting):**
+     1. Create a free project at [supabase.com](https://supabase.com).
+     2. Run [`supabase/schema.sql`](./supabase/schema.sql) in the Supabase SQL Editor.
+     3. Create your admin user under **Authentication → Users**.
+     4. Copy `.env.example` to `.env.local` and fill in `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_ALLOWED_EMAILS`, and a random 32+ char `ADMIN_SESSION_SECRET`.
+3. Start the server:
    ```bash
    npm run dev
    ```
-3. Open [http://localhost:3000](http://localhost:3000) in your browser.
-4. Open your private Studio Dashboard at [http://localhost:3000/admin](http://localhost:3000/admin):
-   - Default local passcode: **`motif-studio-2026`** (change it anytime by setting `ADMIN_PASSCODE` in `.env.local`).
-
----
-
-## Going Live Online for Free ($0/month Supabase Setup)
-
-Local Instant Mode saves edits and analytics to `data/motif-db.json` and `public/uploads/`. When you deploy online (for example on Vercel), connect a free Supabase project so data persists in the cloud:
-
-1. Create a free project at [supabase.com](https://supabase.com).
-2. In your Supabase project, open **SQL Editor** and paste & run the contents of [`supabase/schema.sql`](./supabase/schema.sql).
-3. Copy `.env.example` to `.env.local` (or set Environment Variables in your host) and paste:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `ADMIN_PASSCODE` (pick your own secret passcode)
-   - `ADMIN_SESSION_SECRET` (any long random string)
-4. Restart the app—it switches from Local Mode to Supabase Cloud Mode automatically.
+4. Open [http://localhost:3000](http://localhost:3000) for the storefront, and navigate directly to `/admin` to sign in to your Studio Dashboard.

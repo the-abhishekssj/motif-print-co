@@ -1,8 +1,5 @@
 import type { Metadata } from 'next';
-import {
-  isAdminAuthenticated,
-  isDefaultLocalPasscodeActive,
-} from '@/lib/auth/adminSession';
+import { getAdminAuthSession } from '@/lib/auth/adminSession';
 import { getStorageMode } from '@/lib/data/repository';
 import { StudioDashboardClient } from '@/components/admin/StudioDashboardClient';
 
@@ -14,20 +11,19 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminPage() {
-  const [authenticated, storageMode, defaultLocalPasscodeActive] =
-    await Promise.all([
-      isAdminAuthenticated(),
-      Promise.resolve(getStorageMode()),
-      Promise.resolve(isDefaultLocalPasscodeActive()),
-    ]);
+  const [authSession, storageMode] = await Promise.all([
+    getAdminAuthSession(),
+    Promise.resolve(getStorageMode()),
+  ]);
 
   return (
     <main className="flex-1">
       <StudioDashboardClient
         initialSession={{
-          authenticated,
+          authenticated: authSession.authenticated,
+          email: authSession.email,
+          authMode: authSession.authMode,
           storageMode,
-          defaultLocalPasscodeActive,
         }}
       />
     </main>

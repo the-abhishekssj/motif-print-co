@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { AdminAuthMode } from '@/lib/auth/adminSession';
 import type {
   AnalyticsOverview,
   Inquiry,
@@ -12,12 +13,13 @@ import type {
 
 export interface StudioSessionState {
   authenticated: boolean;
+  email: string | null;
+  authMode: AdminAuthMode;
   storageMode: 'supabase' | 'local';
-  defaultLocalPasscodeActive: boolean;
 }
 
 /**
- * Encapsulates all Studio CMS authentication, analytics polling,
+ * Encapsulates Studio CMS authentication, analytics polling,
  * product CRUD, media upload, inquiry triage, and settings mutations.
  */
 export function useStudioAdmin(initialSession: StudioSessionState) {
@@ -46,11 +48,16 @@ export function useStudioAdmin(initialSession: StudioSessionState) {
         analyticsRes.status === 401 ||
         inquiriesRes.status === 401
       ) {
-        setSession((prev) => ({ ...prev, authenticated: false }));
+        setSession((prev) => ({ ...prev, authenticated: false, email: null }));
         return;
       }
 
-      if (!productsRes.ok || !analyticsRes.ok || !inquiriesRes.ok || !settingsRes.ok) {
+      if (
+        !productsRes.ok ||
+        !analyticsRes.ok ||
+        !inquiriesRes.ok ||
+        !settingsRes.ok
+      ) {
         throw new Error('Could not load studio dashboard data.');
       }
 
@@ -71,7 +78,9 @@ export function useStudioAdmin(initialSession: StudioSessionState) {
       setInquiries(inqJson.inquiries);
       setSettings(setJson.settings);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to refresh dashboard.');
+      setError(
+        err instanceof Error ? err.message : 'Failed to refresh dashboard.',
+      );
     } finally {
       setLoading(false);
     }
@@ -83,25 +92,34 @@ export function useStudioAdmin(initialSession: StudioSessionState) {
     }
   }, [session.authenticated, loadDashboardData]);
 
-  async function signIn(passcode: string): Promise<boolean> {
+  async function signIn(email: string, password: string): Promise<boolean> {
     setError(null);
     const res = await fetch('/api/admin/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode }),
+      body: JSON.stringify({ email, password }),
     });
+    const data = (await res.json()) as {
+      error?: string;
+      email?: string;
+      authMode?: AdminAuthMode;
+    };
     if (!res.ok) {
-      const data = (await res.json()) as { error?: string };
-      setError(data.error || 'Incorrect passcode.');
+      setError(data.error || 'Authentication failed.');
       return false;
     }
-    setSession((prev) => ({ ...prev, authenticated: true }));
+    setSession((prev) => ({
+      ...prev,
+      authenticated: true,
+      email: data.email || email,
+      authMode: data.authMode || prev.authMode,
+    }));
     return true;
   }
 
   async function signOut(): Promise<void> {
     await fetch('/api/admin/session', { method: 'DELETE' });
-    setSession((prev) => ({ ...prev, authenticated: false }));
+    setSession((prev) => ({ ...prev, authenticated: false, email: null }));
   }
 
   async function saveProduct(

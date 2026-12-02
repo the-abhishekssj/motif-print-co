@@ -89,11 +89,6 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                 Studio Inquiry
               </Link>
             </li>
-            <li>
-              <Link href="/admin" className="text-ink hover:opacity-70">
-                Studio Dashboard
-              </Link>
-            </li>
           </ul>
         </div>
 

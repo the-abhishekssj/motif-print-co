@@ -40,6 +40,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (
+      body.customer_name.trim().length > 120 ||
+      body.customer_contact.trim().length > 160 ||
+      (body.message && body.message.trim().length > 2000)
+    ) {
+      return NextResponse.json(
+        { error: 'One or more fields exceed the allowed character limit.' },
+        { status: 400 },
+      );
+    }
+
     const inquiry = await createInquiry({
       product_id: body.product_id ?? null,
       product_title: body.product_title ?? null,

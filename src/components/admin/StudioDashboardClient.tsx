@@ -52,7 +52,7 @@ export function StudioDashboardClient({
   if (!session.authenticated) {
     return (
       <AdminLoginCard
-        defaultLocalPasscodeActive={session.defaultLocalPasscodeActive}
+        authMode={session.authMode}
         error={error}
         onSignIn={signIn}
       />
@@ -72,11 +72,14 @@ export function StudioDashboardClient({
             <Badge variant="default">
               {session.storageMode === 'supabase'
                 ? 'Supabase Cloud'
-                : 'Local Mode'}
+                : 'Local Storage'}
+            </Badge>
+            <Badge variant="muted">
+              {session.authMode === 'supabase' ? 'Supabase Auth' : 'Verified Session'}
             </Badge>
           </div>
           <p className="mt-1 text-sm text-ink-secondary">
-            Product visits, active linger duration, inventory, and inquiries.
+            Signed in as <span className="font-medium text-ink">{session.email}</span>
           </p>
         </div>
 

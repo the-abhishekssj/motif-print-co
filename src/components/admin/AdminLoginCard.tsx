@@ -2,32 +2,35 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, KeyRound, Lock } from 'lucide-react';
+import { ArrowLeft, Lock, Mail, ShieldAlert } from 'lucide-react';
+import type { AdminAuthMode } from '@/lib/auth/adminSession';
 import { Button } from '@/components/ui/Button';
 import { Input, Label } from '@/components/ui/Input';
 
 interface AdminLoginCardProps {
-  defaultLocalPasscodeActive: boolean;
+  authMode: AdminAuthMode;
   error: string | null;
-  onSignIn: (passcode: string) => Promise<boolean>;
+  onSignIn: (email: string, password: string) => Promise<boolean>;
 }
 
 /**
- * Clean monochrome studio login card protecting product analytics, CMS CRUD, and inquiries.
+ * Studio authentication gate backed by Supabase Auth or explicit hashed .env.local credentials.
+ * Fails closed when authentication environment variables are unconfigured.
  */
 export function AdminLoginCard({
-  defaultLocalPasscodeActive,
+  authMode,
   error,
   onSignIn,
 }: AdminLoginCardProps) {
-  const [passcode, setPasscode] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitting(true);
     try {
-      await onSignIn(passcode);
+      await onSignIn(email, password);
     } finally {
       setSubmitting(false);
     }
@@ -43,62 +46,107 @@ export function AdminLoginCard({
         Back to Storefront
       </Link>
 
-      <div className="rounded-subtle border border-hairline bg-pure p-card shadow-soft">
-        <div className="mb-6 border-b border-hairline pb-5">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-            Studio Dashboard
-          </h1>
-          <p className="mt-1.5 text-sm text-ink-secondary">
-            Sign in to check product visits, linger time, customer inquiries,
-            and manage your catalog.
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="studio-passcode">Studio Passcode</Label>
-            <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-              <Input
-                id="studio-passcode"
-                type="password"
-                required
-                placeholder="Enter studio passcode"
-                value={passcode}
-                onChange={(e) => setPasscode(e.target.value)}
-                className="pl-10"
-              />
+      {authMode === 'unconfigured' ? (
+        <div className="rounded-subtle border border-hairline bg-pure p-card shadow-soft">
+          <div className="flex items-start gap-3 border-b border-hairline pb-4">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-studio-warning" />
+            <div>
+              <h1 className="font-display text-xl font-semibold tracking-tight text-ink">
+                Studio Auth Not Configured
+              </h1>
+              <p className="mt-1 text-sm text-ink-secondary">
+                Access is locked until you set up your own private studio
+                account. No default passwords exist.
+              </p>
             </div>
           </div>
 
-          {defaultLocalPasscodeActive ? (
-            <div className="flex items-center justify-between gap-2 rounded-subtle bg-surface px-3.5 py-2.5 text-xs text-ink-secondary">
-              <span>
-                Default passcode:{' '}
-                <strong className="font-medium text-ink">
-                  motif-studio-2026
-                </strong>
+          <div className="mt-5 space-y-4 text-xs leading-relaxed text-ink-secondary">
+            <div>
+              <span className="block font-medium text-ink">
+                Option 1 — Supabase Auth (Recommended for Live Site)
               </span>
-              <button
-                type="button"
-                onClick={() => setPasscode('motif-studio-2026')}
-                className="inline-flex items-center gap-1 font-medium text-ink underline"
-              >
-                <KeyRound className="h-3 w-3" />
-                Fill
-              </button>
+              <p className="mt-1">
+                Create your admin user inside Supabase Dashboard → Authentication
+                → Users, then set <code className="text-ink">NEXT_PUBLIC_SUPABASE_URL</code>,{' '}
+                <code className="text-ink">NEXT_PUBLIC_SUPABASE_ANON_KEY</code>,{' '}
+                <code className="text-ink">ADMIN_ALLOWED_EMAILS</code>, and{' '}
+                <code className="text-ink">ADMIN_SESSION_SECRET</code> in{' '}
+                <code className="text-ink">.env.local</code>.
+              </p>
             </div>
-          ) : null}
 
-          {error ? (
-            <p className="text-xs font-medium text-studio-danger">{error}</p>
-          ) : null}
+            <div>
+              <span className="block font-medium text-ink">
+                Option 2 — Private Local Account
+              </span>
+              <p className="mt-1">
+                Run <code className="text-ink">node scripts/create-admin.mjs</code>{' '}
+                in your terminal to set your private email and salted password
+                into <code className="text-ink">.env.local</code>, then restart
+                the server.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-subtle border border-hairline bg-pure p-card shadow-soft">
+          <div className="mb-6 border-b border-hairline pb-5">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
+              Studio Sign In
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-secondary">
+              {authMode === 'supabase'
+                ? 'Sign in with your authorized studio Supabase account.'
+                : 'Sign in with your configured studio administrator credentials.'}
+            </p>
+          </div>
 
-          <Button type="submit" disabled={submitting} className="w-full">
-            {submitting ? 'Signing in...' : 'Open Dashboard'}
-          </Button>
-        </form>
-      </div>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="studio-email">Admin Email</Label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <Input
+                  id="studio-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@motifprint.co"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="studio-password">Password</Label>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <Input
+                  id="studio-password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+
+            {error ? (
+              <p className="text-xs font-medium text-studio-danger">{error}</p>
+            ) : null}
+
+            <Button type="submit" disabled={submitting} className="w-full">
+              {submitting ? 'Verifying...' : 'Sign In to Dashboard'}
+            </Button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
