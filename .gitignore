@@ -1,0 +1,20 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# next.js
+.next
+out
+
+# env & local runtime data
+.env
+.env*.local
+data/motif-db.json
+public/uploads/*
+!public/uploads/.gitkeep
+
+# debug
+npm-debug.log*
+pnpm-debug.log*
+*.tsbuildinfo
+next-env.d.ts

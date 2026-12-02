@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Monochromatic Light Gallery Color System (RGB channels for Tailwind opacity control) */
+  --color-paper: 250 249 246;
+  --color-surface: 242 240 235;
+  --color-pure: 255 255 255;
+  --color-ink: 14 14 15;
+  --color-ink-secondary: 88 86 82;
+  --color-ink-muted: 142 139 133;
+  --color-hairline: 222 219 212;
+  --color-studio-success: 22 101 52;
+  --color-studio-warning: 146 64 14;
+  --color-studio-danger: 153 27 27;
+
+  /* Editorial Typography Scale */
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --text-display-xl: clamp(2.75rem, 5.8vw, 5.25rem);
+  --text-display-lg: clamp(2rem, 3.8vw, 3.25rem);
+  --text-display-md: clamp(1.5rem, 2.4vw, 2.15rem);
+  --text-label-tech: 0.75rem;
+
+  /* Deliberate Architectural Spacing & Layout Tokens */
+  --space-gutter: clamp(1.5rem, 4vw, 3.5rem);
+  --space-section: clamp(5.5rem, 10vw, 9rem);
+  --space-section-sm: clamp(3.5rem, 6vw, 5.5rem);
+  --space-card: 2rem;
+  --space-card-sm: 1.25rem;
+  --size-header: 5rem;
+  --size-stage: 27rem;
+  --size-stage-lg: 36rem;
+  --size-thumb: 3.5rem;
+  --size-swatch: 0.875rem;
+  --max-width-studio: 86rem;
+  --max-width-prose: 40rem;
+
+  /* Tactile Radii */
+  --radius-sharp: 0px;
+  --radius-subtle: 6px;
+  --radius-pill: 9999px;
+}
+
+@layer base {
+  html {
+    background-color: rgb(var(--color-paper));
+    color: rgb(var(--color-ink));
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: rgb(var(--color-paper));
+    color: rgb(var(--color-ink));
+    font-family: var(--font-sans), system-ui, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: rgb(var(--color-ink));
+    color: rgb(var(--color-paper));
+  }
+}
+
+/* Minimal monochrome scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgb(var(--color-paper));
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--color-ink-muted) / 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--color-ink) / 0.7);
+}
