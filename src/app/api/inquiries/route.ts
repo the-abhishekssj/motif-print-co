@@ -3,8 +3,10 @@ import { isAdminAuthenticated } from '@/lib/auth/adminSession';
 import {
   createInquiry,
   getInquiries,
+  getStudioSettings,
   recordProductEvent,
 } from '@/lib/data/repository';
+import { sendInquiryEmail } from '@/lib/notifications/sendInquiryEmail';
 
 export async function GET() {
   try {
@@ -68,6 +70,12 @@ export async function POST(request: NextRequest) {
         duration_seconds: 0,
       });
     }
+
+    const settings = await getStudioSettings().catch(() => null);
+    await sendInquiryEmail({
+      inquiry,
+      fallbackStudioEmail: settings?.email,
+    });
 
     return NextResponse.json({ inquiry }, { status: 201 });
   } catch (error) {
