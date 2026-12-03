@@ -258,69 +258,111 @@ export function AnalyticsTab({
         </div>
       ) : null}
 
-      {/* Mobile Cards View (zero horizontal scrolling) */}
-      <div className="space-y-3 md:hidden">
-        {visibleProducts.map((item) => (
+      {/* Mobile Editorial Scorecards (zero horizontal scrolling) */}
+      <div className="space-y-4 md:hidden">
+        {visibleProducts.map((item, idx) => (
           <div
             key={item.product_id}
-            className="rounded-subtle border border-hairline bg-pure p-3.5"
+            className="rounded-subtle border border-hairline bg-pure p-4 shadow-soft"
           >
-            <div className="flex items-start gap-3">
-              <div className="relative h-12 w-10 shrink-0 overflow-hidden bg-surface">
-                <Image
-                  src={item.image_url}
-                  alt={item.title}
-                  fill
-                  sizes="48px"
-                  className="object-cover"
-                />
-              </div>
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={`/products/${item.slug}`}
-                  target="_blank"
-                  className="inline-flex items-center gap-1 font-display text-sm font-medium text-ink hover:underline"
-                >
-                  <span className="truncate">{item.title}</span>
-                  <ExternalLink className="h-3 w-3 shrink-0 text-ink-muted" />
-                </Link>
-                <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-ink-muted">
-                    {CATEGORY_LABELS[item.category]}
-                  </span>
-                  {!item.is_published ? (
-                    <Badge variant="warning">Hidden</Badge>
-                  ) : null}
+            {/* Card Header: Rank, Thumbnail, Full Title */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-subtle bg-surface">
+                  <Image
+                    src={item.image_url}
+                    alt={item.title}
+                    fill
+                    sizes="56px"
+                    className="object-cover"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold text-ink-muted">
+                      #{String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="text-xs text-ink-muted">
+                      {CATEGORY_LABELS[item.category]}
+                    </span>
+                    {!item.is_published ? (
+                      <Badge variant="warning">Hidden</Badge>
+                    ) : null}
+                  </div>
+                  <Link
+                    href={`/products/${item.slug}`}
+                    target="_blank"
+                    className="mt-1 inline-flex items-start gap-1.5 font-display text-base font-medium leading-snug text-ink hover:underline"
+                  >
+                    <span>{item.title}</span>
+                    <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                  </Link>
                 </div>
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-3 gap-2 rounded-subtle bg-surface/65 p-2.5 text-center">
-              <div>
+            {/* Primary 2-Column Hero Metrics with Hairline Divider */}
+            <div className="mt-4 grid grid-cols-2 divide-x divide-hairline border-y border-hairline py-3">
+              <div className="pr-4">
                 <span className="block text-xs text-ink-muted">Visits</span>
-                <span className="font-display text-base font-semibold text-ink">
-                  {item.views}
-                </span>
-                <span className="block text-xs text-ink-muted">
-                  {item.unique_sessions} uniq
-                </span>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-display text-2xl font-semibold text-ink">
+                    {item.views}
+                  </span>
+                  <span className="text-xs text-ink-secondary">
+                    {item.unique_sessions} unique
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="block text-xs text-ink-muted">Avg Linger</span>
-                <span className="font-display text-base font-semibold text-ink">
-                  {formatDuration(item.avg_linger_seconds)}
-                </span>
-                <span className="block text-xs text-ink-muted">
-                  {formatDuration(item.total_linger_seconds)} tot
-                </span>
+
+              <div className="pl-4">
+                <span className="block text-xs text-ink-muted">Avg. Linger</span>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-display text-2xl font-semibold text-ink">
+                    {formatDuration(item.avg_linger_seconds)}
+                  </span>
+                  <span className="text-xs text-ink-secondary">
+                    {formatDuration(item.total_linger_seconds)} total
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="block text-xs text-ink-muted">Outreach</span>
-                <span className="font-display text-base font-semibold text-ink">
-                  {item.contact_clicks}
+            </div>
+
+            {/* Outreach Pills Footer */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-ink-muted">
+                Outreach
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={cn(
+                    'rounded-pill px-2.5 py-1 text-xs font-medium',
+                    item.whatsapp_clicks > 0
+                      ? 'bg-ink text-paper'
+                      : 'bg-surface text-ink-muted',
+                  )}
+                >
+                  WhatsApp · {item.whatsapp_clicks}
                 </span>
-                <span className="block text-xs text-ink-muted">
-                  W:{item.whatsapp_clicks} C:{item.call_clicks} Q:{item.inquiries_count}
+                <span
+                  className={cn(
+                    'rounded-pill px-2.5 py-1 text-xs font-medium',
+                    item.call_clicks > 0
+                      ? 'bg-ink text-paper'
+                      : 'bg-surface text-ink-muted',
+                  )}
+                >
+                  Calls · {item.call_clicks}
+                </span>
+                <span
+                  className={cn(
+                    'rounded-pill px-2.5 py-1 text-xs font-medium',
+                    item.inquiries_count > 0
+                      ? 'bg-ink text-paper'
+                      : 'bg-surface text-ink-muted',
+                  )}
+                >
+                  Quotes · {item.inquiries_count}
                 </span>
               </div>
             </div>
