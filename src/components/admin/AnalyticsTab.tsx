@@ -11,6 +11,8 @@ import {
   MessageCircle,
   Package,
   RefreshCw,
+  Search,
+  X,
 } from 'lucide-react';
 import type { AnalyticsOverview } from '@/lib/data/types';
 import { CATEGORY_LABELS } from '@/lib/theme/tokens';
@@ -37,6 +39,7 @@ export function AnalyticsTab({
   onRefresh,
 }: AnalyticsTabProps) {
   const [sortBy, setSortBy] = useState<SortKey>('views');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const sortedProducts = useMemo(() => {
     if (!overview) return [];
@@ -63,6 +66,26 @@ export function AnalyticsTab({
     }
     return Math.max(1, ...sortedProducts.map((p) => p.views));
   }, [sortedProducts, sortBy]);
+
+  const visibleProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return sortedProducts;
+    return sortedProducts.filter((item) => {
+      const catLabel = CATEGORY_LABELS[item.category].toLowerCase();
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.slug.toLowerCase().includes(q) ||
+        catLabel.includes(q)
+      );
+    });
+  }, [sortedProducts, searchQuery]);
+
+  const barHeaderLabel =
+    sortBy === 'avg_linger'
+      ? 'vs. Top Linger'
+      : sortBy === 'contacts'
+        ? 'vs. Top Outreach'
+        : 'vs. Top Visits';
 
   function exportCsv() {
     if (!overview) return;
@@ -176,63 +199,94 @@ export function AnalyticsTab({
         </div>
       </div>
 
-      {/* Sort & Action Strip */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <span className="mr-1 text-xs font-medium text-ink-muted">
-            Sort:
-          </span>
-          {(
-            [
-              { id: 'views', label: 'Most Visited' },
-              { id: 'avg_linger', label: 'Longest Linger' },
-              { id: 'contacts', label: 'Most Contacts' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => setSortBy(opt.id)}
-              className={cn(
-                'rounded-pill px-3 py-1.5 text-xs font-medium transition-colors sm:px-3.5',
-                sortBy === opt.id
-                  ? 'bg-ink text-paper'
-                  : 'border border-hairline bg-pure text-ink-secondary hover:text-ink',
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
+      {/* Search, Sort & Action Strip */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-56">
+            <Search className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter products..."
+              aria-label="Filter analytics by keyword"
+              className="w-full border-b border-hairline bg-transparent py-1.5 pl-5 pr-6 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search filter"
+                className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span className="mr-1 text-xs font-medium text-ink-muted">
+              Sort:
+            </span>
+            {(
+              [
+                { id: 'views', label: 'Most Visited' },
+                { id: 'avg_linger', label: 'Longest Linger' },
+                { id: 'contacts', label: 'Most Contacts' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSortBy(opt.id)}
+                className={cn(
+                  'rounded-pill px-3 py-1.5 text-xs font-medium transition-colors sm:px-3.5',
+                  sortBy === opt.id
+                    ? 'bg-ink text-paper'
+                    : 'border border-hairline bg-pure text-ink-secondary hover:text-ink',
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3 self-end sm:self-auto">
           <Button type="button" variant="outline" size="sm" onClick={exportCsv}>
             <Download className="h-3.5 w-3.5" />
             Export CSV
           </Button>
-          <Button
+          <button
             type="button"
-            variant="secondary"
-            size="sm"
             onClick={onRefresh}
             disabled={loading}
+            aria-label="Refresh analytics"
+            title="Refresh analytics"
+            className="inline-flex items-center justify-center p-1.5 text-ink-secondary transition-colors hover:text-ink disabled:opacity-40"
           >
-            <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
-            Refresh
-          </Button>
+            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+          </button>
         </div>
       </div>
 
+      {visibleProducts.length === 0 ? (
+        <div className="rounded-subtle border border-hairline bg-pure p-card text-center text-sm text-ink-secondary">
+          No products match &ldquo;{searchQuery}&rdquo;.
+        </div>
+      ) : null}
+
       {/* Mobile Cards View (zero horizontal scrolling) */}
       <div className="space-y-3 md:hidden">
-        {sortedProducts.map((item) => {
+        {visibleProducts.map((item) => {
           const currentMetric =
             sortBy === 'avg_linger'
               ? item.avg_linger_seconds
               : sortBy === 'contacts'
                 ? item.contact_clicks
                 : item.views;
-          const barPercent = Math.round((currentMetric / maxMetric) * 100);
+          const barPercent =
+            currentMetric === 0 ? 0 : Math.round((currentMetric / maxMetric) * 100);
 
           return (
             <div
@@ -299,11 +353,19 @@ export function AnalyticsTab({
                 </div>
               </div>
 
-              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-pill bg-surface">
-                <div
-                  className="h-full rounded-pill bg-ink transition-all duration-500"
-                  style={{ width: `${Math.max(4, barPercent)}%` }}
-                />
+              <div className="mt-3 space-y-1">
+                <div className="flex items-center justify-between text-xs text-ink-muted">
+                  <span>{barHeaderLabel}</span>
+                  <span className="font-medium text-ink">{barPercent}%</span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-pill bg-surface">
+                  <div
+                    className="h-full rounded-pill bg-ink transition-all duration-500"
+                    style={{
+                      width: `${currentMetric === 0 ? 0 : Math.max(4, barPercent)}%`,
+                    }}
+                  />
+                </div>
               </div>
             </div>
           );
@@ -311,106 +373,120 @@ export function AnalyticsTab({
       </div>
 
       {/* Desktop & Tablet Product Engagement Table */}
-      <div className="hidden overflow-x-auto rounded-subtle border border-hairline bg-pure md:block">
-        <table className="w-full min-w-max text-left text-sm">
-          <thead className="border-b border-hairline bg-surface/65 text-xs font-medium text-ink-secondary">
-            <tr>
-              <th className="px-5 py-3.5">Product</th>
-              <th className="px-5 py-3.5">Visits</th>
-              <th className="px-5 py-3.5">Avg. Linger Time</th>
-              <th className="px-5 py-3.5">Total Dwell</th>
-              <th className="px-5 py-3.5">Outreach</th>
-              <th className="px-5 py-3.5">Engagement</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-hairline">
-            {sortedProducts.map((item) => {
-              const currentMetric =
-                sortBy === 'avg_linger'
-                  ? item.avg_linger_seconds
-                  : sortBy === 'contacts'
-                    ? item.contact_clicks
-                    : item.views;
-              const barPercent = Math.round((currentMetric / maxMetric) * 100);
+      {visibleProducts.length > 0 ? (
+        <div className="hidden overflow-x-auto rounded-subtle border border-hairline bg-pure md:block">
+          <table className="w-full min-w-max text-left text-sm">
+            <thead className="border-b border-hairline bg-surface/65 text-xs font-medium text-ink-secondary">
+              <tr>
+                <th className="px-5 py-3.5">Product</th>
+                <th className="px-5 py-3.5">Visits</th>
+                <th className="px-5 py-3.5">Avg. Linger Time</th>
+                <th className="px-5 py-3.5">Total Dwell</th>
+                <th className="px-5 py-3.5">Outreach</th>
+                <th className="px-5 py-3.5">{barHeaderLabel}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-hairline">
+              {visibleProducts.map((item) => {
+                const currentMetric =
+                  sortBy === 'avg_linger'
+                    ? item.avg_linger_seconds
+                    : sortBy === 'contacts'
+                      ? item.contact_clicks
+                      : item.views;
+                const barPercent =
+                  currentMetric === 0
+                    ? 0
+                    : Math.round((currentMetric / maxMetric) * 100);
 
-              return (
-                <tr
-                  key={item.product_id}
-                  className="transition-colors hover:bg-surface/35"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3.5">
-                      <div className="relative h-12 w-10 shrink-0 overflow-hidden bg-surface">
-                        <Image
-                          src={item.image_url}
-                          alt={item.title}
-                          fill
-                          sizes="48px"
-                          className="object-cover"
-                        />
-                      </div>
-                      <div>
-                        <Link
-                          href={`/products/${item.slug}`}
-                          target="_blank"
-                          className="inline-flex items-center gap-1.5 font-display font-medium text-ink hover:underline"
-                        >
-                          {item.title}
-                          <ExternalLink className="h-3 w-3 text-ink-muted" />
-                        </Link>
-                        <div className="mt-1 flex items-center gap-2">
-                          <span className="text-xs text-ink-muted">
-                            {CATEGORY_LABELS[item.category]}
-                          </span>
-                          {!item.is_published ? (
-                            <Badge variant="warning">Hidden</Badge>
-                          ) : null}
+                return (
+                  <tr
+                    key={item.product_id}
+                    className="transition-colors hover:bg-surface/35"
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3.5">
+                        <div className="relative h-12 w-10 shrink-0 overflow-hidden bg-surface">
+                          <Image
+                            src={item.image_url}
+                            alt={item.title}
+                            fill
+                            sizes="48px"
+                            className="object-cover"
+                          />
+                        </div>
+                        <div>
+                          <Link
+                            href={`/products/${item.slug}`}
+                            target="_blank"
+                            className="inline-flex items-center gap-1.5 font-display font-medium text-ink hover:underline"
+                          >
+                            {item.title}
+                            <ExternalLink className="h-3 w-3 text-ink-muted" />
+                          </Link>
+                          <div className="mt-1 flex items-center gap-2">
+                            <span className="text-xs text-ink-muted">
+                              {CATEGORY_LABELS[item.category]}
+                            </span>
+                            {!item.is_published ? (
+                              <Badge variant="warning">Hidden</Badge>
+                            ) : null}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="px-5 py-4">
-                    <span className="font-display text-lg font-semibold text-ink">
-                      {item.views}
-                    </span>
-                    <span className="block text-xs text-ink-muted">
-                      {item.unique_sessions} unique
-                    </span>
-                  </td>
+                    <td className="px-5 py-4">
+                      <span className="font-display text-lg font-semibold text-ink">
+                        {item.views}
+                      </span>
+                      <span className="block text-xs text-ink-muted">
+                        {item.unique_sessions} unique
+                      </span>
+                    </td>
 
-                  <td className="px-5 py-4">
-                    <span className="font-display text-lg font-semibold text-ink">
-                      {formatDuration(item.avg_linger_seconds)}
-                    </span>
-                  </td>
+                    <td className="px-5 py-4">
+                      <span className="font-display text-lg font-semibold text-ink">
+                        {formatDuration(item.avg_linger_seconds)}
+                      </span>
+                    </td>
 
-                  <td className="px-5 py-4 text-ink-secondary">
-                    {formatDuration(item.total_linger_seconds)}
-                  </td>
+                    <td className="px-5 py-4 text-ink-secondary">
+                      {formatDuration(item.total_linger_seconds)}
+                    </td>
 
-                  <td className="px-5 py-4">
-                    <div className="flex flex-wrap gap-1.5 text-xs">
-                      <Badge variant="muted">WA: {item.whatsapp_clicks}</Badge>
-                      <Badge variant="muted">Call: {item.call_clicks}</Badge>
-                      <Badge variant="default">Quote: {item.inquiries_count}</Badge>
-                    </div>
-                  </td>
+                    <td className="px-5 py-4">
+                      <div className="flex flex-wrap gap-1.5 text-xs">
+                        <Badge variant="muted">WA: {item.whatsapp_clicks}</Badge>
+                        <Badge variant="muted">Call: {item.call_clicks}</Badge>
+                        <Badge variant="default">
+                          Quote: {item.inquiries_count}
+                        </Badge>
+                      </div>
+                    </td>
 
-                  <td className="w-48 px-5 py-4">
-                    <div className="h-2 w-full overflow-hidden rounded-pill bg-surface">
-                      <div
-                        className="h-full rounded-pill bg-ink transition-all duration-500"
-                        style={{ width: `${Math.max(4, barPercent)}%` }}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    <td className="w-48 px-5 py-4">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-2 flex-1 overflow-hidden rounded-pill bg-surface">
+                          <div
+                            className="h-full rounded-pill bg-ink transition-all duration-500"
+                            style={{
+                              width: `${currentMetric === 0 ? 0 : Math.max(4, barPercent)}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="w-10 text-right text-xs font-medium text-ink-secondary">
+                          {barPercent}%
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
     </div>
   );
 }
