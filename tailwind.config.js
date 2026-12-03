@@ -42,6 +42,10 @@ module.exports = {
           'var(--text-label-tech)',
           { lineHeight: '1.3', letterSpacing: '0.06em' },
         ],
+        badge: [
+          'var(--text-badge)',
+          { lineHeight: '1.1', letterSpacing: '0.02em' },
+        ],
       },
       spacing: {
         gutter: 'var(--space-gutter)',
