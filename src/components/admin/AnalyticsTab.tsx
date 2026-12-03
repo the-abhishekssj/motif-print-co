@@ -20,6 +20,13 @@ import { cn } from '@/lib/utils/cn';
 import { formatDuration } from '@/lib/utils/format';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/Select';
 
 interface AnalyticsTabProps {
   overview: AnalyticsOverview | null;
@@ -181,74 +188,66 @@ export function AnalyticsTab({
         </div>
       </div>
 
-      {/* Search, Sort & Action Strip */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:w-56">
-            <Search className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter products..."
-              aria-label="Filter analytics by keyword"
-              className="w-full border-b border-hairline bg-transparent py-1.5 pl-5 pr-6 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
-            />
-            {searchQuery ? (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Clear search filter"
-                className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            ) : null}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="mr-1 text-xs font-medium text-ink-muted">
-              Sort:
-            </span>
-            {(
-              [
-                { id: 'views', label: 'Most Visited' },
-                { id: 'avg_linger', label: 'Longest Linger' },
-                { id: 'contacts', label: 'Most Contacts' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setSortBy(opt.id)}
-                className={cn(
-                  'rounded-pill px-3 py-1.5 text-xs font-medium transition-colors sm:px-3.5',
-                  sortBy === opt.id
-                    ? 'bg-ink text-paper'
-                    : 'border border-hairline bg-pure text-ink-secondary hover:text-ink',
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+      {/* Search, Sort Dropdown & Action Strip */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="relative w-full md:w-64">
+          <Search className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter products..."
+            aria-label="Filter analytics by keyword"
+            className="w-full border-b border-hairline bg-transparent py-2 pl-5 pr-6 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search filter"
+              className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
         </div>
 
-        <div className="flex items-center gap-3 self-end sm:self-auto">
-          <Button type="button" variant="outline" size="sm" onClick={exportCsv}>
-            <Download className="h-3.5 w-3.5" />
-            Export CSV
-          </Button>
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={loading}
-            aria-label="Refresh analytics"
-            title="Refresh analytics"
-            className="inline-flex items-center justify-center p-1.5 text-ink-secondary transition-colors hover:text-ink disabled:opacity-40"
-          >
-            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
-          </button>
+        <div className="flex items-center justify-between gap-2.5 md:justify-end">
+          <div className="w-44">
+            <Select
+              value={sortBy}
+              onValueChange={(value) => setSortBy(value as SortKey)}
+            >
+              <SelectTrigger
+                aria-label="Sort analytics"
+                className="h-9 rounded-pill px-3.5 text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="views">Sort: Most Visited</SelectItem>
+                <SelectItem value="avg_linger">Sort: Longest Linger</SelectItem>
+                <SelectItem value="contacts">Sort: Most Contacts</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={exportCsv}>
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </Button>
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              aria-label="Refresh analytics"
+              title="Refresh analytics"
+              className="inline-flex items-center justify-center p-1.5 text-ink-secondary transition-colors hover:text-ink disabled:opacity-40"
+            >
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
+            </button>
+          </div>
         </div>
       </div>
 
