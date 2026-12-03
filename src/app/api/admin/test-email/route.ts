@@ -25,13 +25,13 @@ export async function POST() {
   const result = await sendInquiryEmail({
     inquiry: {
       id: 'test-diagnostic',
-      product_id: null,
-      product_title: 'Studio Diagnostic Test',
-      customer_name: 'Motif Studio Check',
-      customer_contact: settings?.email || 'enquiries@motifprintco.com',
-      preferred_finish: 'Test Alert',
+      product_id: 'prod-ceramic-mug',
+      product_title: 'Monolith 360° Ceramic Photo Mug',
+      customer_name: 'Rohan Deshmukh (Sample)',
+      customer_contact: '+91 98200 41200',
+      preferred_finish: 'Satin Matte Cream',
       message:
-        'This is a test alert triggered from your Motif Studio Dashboard to verify Resend delivery.',
+        'Hi Motif team, looking for 12 custom wrapped ceramic mugs with our studio photography. Could you share turnaround time and pricing?',
       status: 'new',
       created_at: new Date().toISOString(),
     },
