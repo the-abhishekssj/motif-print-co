@@ -16,6 +16,7 @@ module.exports = {
         'ink-secondary': 'rgb(var(--color-ink-secondary) / <alpha-value>)',
         'ink-muted': 'rgb(var(--color-ink-muted) / <alpha-value>)',
         hairline: 'rgb(var(--color-hairline) / <alpha-value>)',
+        attention: 'rgb(var(--color-attention) / <alpha-value>)',
         'studio-success': 'rgb(var(--color-studio-success) / <alpha-value>)',
         'studio-warning': 'rgb(var(--color-studio-warning) / <alpha-value>)',
         'studio-danger': 'rgb(var(--color-studio-danger) / <alpha-value>)',
@@ -53,6 +54,8 @@ module.exports = {
         'stage-lg': 'var(--size-stage-lg)',
         thumb: 'var(--size-thumb)',
         swatch: 'var(--size-swatch)',
+        sidebar: 'var(--size-sidebar)',
+        'sidebar-collapsed': 'var(--size-sidebar-collapsed)',
       },
       maxWidth: {
         studio: 'var(--max-width-studio)',

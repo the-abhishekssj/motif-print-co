@@ -11,6 +11,7 @@
   --color-ink-secondary: 88 86 82;
   --color-ink-muted: 142 139 133;
   --color-hairline: 222 219 212;
+  --color-attention: 255 79 0;
   --color-studio-success: 22 101 52;
   --color-studio-warning: 146 64 14;
   --color-studio-danger: 153 27 27;
@@ -34,6 +35,8 @@
   --size-stage-lg: 36rem;
   --size-thumb: 3.5rem;
   --size-swatch: 0.875rem;
+  --size-sidebar: 16rem;
+  --size-sidebar-collapsed: 4.5rem;
   --max-width-studio: 86rem;
   --max-width-prose: 40rem;
 
