@@ -118,74 +118,75 @@ export function AnalyticsTab({
         </div>
       ) : null}
 
-      {/* Studio KPI Cards */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-subtle border border-hairline bg-pure p-card-sm">
+      {/* Studio KPI Cards — compact 2x2 grid on mobile, 4-across on desktop */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+        <div className="rounded-subtle border border-hairline bg-pure p-3.5 sm:p-card-sm">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
-            <span>Total Product Visits</span>
-            <Eye className="h-4 w-4 text-ink-secondary" />
+            <span>Product Visits</span>
+            <Eye className="h-3.5 w-3.5 text-ink-secondary sm:h-4 sm:w-4" />
           </div>
-          <p className="mt-3 font-display text-3xl font-semibold text-ink">
+          <p className="mt-2 font-display text-2xl font-semibold text-ink sm:mt-3 sm:text-3xl">
             {overview.total_views}
           </p>
-          <span className="mt-1 block text-xs text-ink-muted">
-            Across {overview.total_products} catalog items
+          <span className="mt-0.5 block text-xs text-ink-muted">
+            {overview.total_products} catalog items
           </span>
         </div>
 
-        <div className="rounded-subtle border border-hairline bg-pure p-card-sm">
+        <div className="rounded-subtle border border-hairline bg-pure p-3.5 sm:p-card-sm">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
-            <span>Avg. Linger Time</span>
-            <Clock className="h-4 w-4 text-ink-secondary" />
+            <span>Avg. Linger</span>
+            <Clock className="h-3.5 w-3.5 text-ink-secondary sm:h-4 sm:w-4" />
           </div>
-          <p className="mt-3 font-display text-3xl font-semibold text-ink">
+          <p className="mt-2 font-display text-2xl font-semibold text-ink sm:mt-3 sm:text-3xl">
             {formatDuration(overview.avg_linger_seconds)}
           </p>
-          <span className="mt-1 block text-xs text-ink-muted">
-            Total active dwell: {formatDuration(overview.total_linger_seconds)}
+          <span className="mt-0.5 block text-xs text-ink-muted">
+            Dwell: {formatDuration(overview.total_linger_seconds)}
           </span>
         </div>
 
-        <div className="rounded-subtle border border-hairline bg-pure p-card-sm">
+        <div className="rounded-subtle border border-hairline bg-pure p-3.5 sm:p-card-sm">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
-            <span>Contact Actions</span>
-            <MessageCircle className="h-4 w-4 text-ink-secondary" />
+            <span>Contacts</span>
+            <MessageCircle className="h-3.5 w-3.5 text-ink-secondary sm:h-4 sm:w-4" />
           </div>
-          <p className="mt-3 font-display text-3xl font-semibold text-ink">
+          <p className="mt-2 font-display text-2xl font-semibold text-ink sm:mt-3 sm:text-3xl">
             {overview.total_contact_clicks}
           </p>
-          <span className="mt-1 block text-xs text-ink-muted">
-            {overview.new_inquiries} unread quote inquiries
+          <span className="mt-0.5 block text-xs text-ink-muted">
+            {overview.new_inquiries} unread{' '}
+            {overview.new_inquiries === 1 ? 'inquiry' : 'inquiries'}
           </span>
         </div>
 
-        <div className="rounded-subtle border border-hairline bg-pure p-card-sm">
+        <div className="rounded-subtle border border-hairline bg-pure p-3.5 sm:p-card-sm">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
-            <span>Published Items</span>
-            <Package className="h-4 w-4 text-ink-secondary" />
+            <span>Published</span>
+            <Package className="h-3.5 w-3.5 text-ink-secondary sm:h-4 sm:w-4" />
           </div>
-          <p className="mt-3 font-display text-3xl font-semibold text-ink">
+          <p className="mt-2 font-display text-2xl font-semibold text-ink sm:mt-3 sm:text-3xl">
             {overview.published_products} / {overview.total_products}
           </p>
-          <span className="mt-1 block text-xs text-ink-muted">
+          <span className="mt-0.5 block text-xs text-ink-muted">
             {overview.storage_mode === 'supabase'
-              ? 'Supabase Cloud Active'
-              : 'Local Instant Mode'}
+              ? 'Supabase Cloud'
+              : 'Local Mode'}
           </span>
         </div>
       </div>
 
       {/* Sort & Action Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <span className="mr-1 text-xs font-medium text-ink-muted">
-            Sort by:
+            Sort:
           </span>
           {(
             [
               { id: 'views', label: 'Most Visited' },
-              { id: 'avg_linger', label: 'Longest Linger Time' },
-              { id: 'contacts', label: 'Most Contact Clicks' },
+              { id: 'avg_linger', label: 'Longest Linger' },
+              { id: 'contacts', label: 'Most Contacts' },
             ] as const
           ).map((opt) => (
             <button
@@ -193,7 +194,7 @@ export function AnalyticsTab({
               type="button"
               onClick={() => setSortBy(opt.id)}
               className={cn(
-                'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
+                'rounded-pill px-3 py-1.5 text-xs font-medium transition-colors sm:px-3.5',
                 sortBy === opt.id
                   ? 'bg-ink text-paper'
                   : 'border border-hairline bg-pure text-ink-secondary hover:text-ink',
@@ -222,8 +223,95 @@ export function AnalyticsTab({
         </div>
       </div>
 
-      {/* Product Engagement Table */}
-      <div className="overflow-x-auto rounded-subtle border border-hairline bg-pure">
+      {/* Mobile Cards View (zero horizontal scrolling) */}
+      <div className="space-y-3 md:hidden">
+        {sortedProducts.map((item) => {
+          const currentMetric =
+            sortBy === 'avg_linger'
+              ? item.avg_linger_seconds
+              : sortBy === 'contacts'
+                ? item.contact_clicks
+                : item.views;
+          const barPercent = Math.round((currentMetric / maxMetric) * 100);
+
+          return (
+            <div
+              key={item.product_id}
+              className="rounded-subtle border border-hairline bg-pure p-3.5"
+            >
+              <div className="flex items-start gap-3">
+                <div className="relative h-12 w-10 shrink-0 overflow-hidden bg-surface">
+                  <Image
+                    src={item.image_url}
+                    alt={item.title}
+                    fill
+                    sizes="48px"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/products/${item.slug}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 font-display text-sm font-medium text-ink hover:underline"
+                  >
+                    <span className="truncate">{item.title}</span>
+                    <ExternalLink className="h-3 w-3 shrink-0 text-ink-muted" />
+                  </Link>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-ink-muted">
+                      {CATEGORY_LABELS[item.category]}
+                    </span>
+                    {!item.is_published ? (
+                      <Badge variant="warning">Hidden</Badge>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded-subtle bg-surface/65 p-2.5 text-center">
+                <div>
+                  <span className="block text-xs text-ink-muted">Visits</span>
+                  <span className="font-display text-base font-semibold text-ink">
+                    {item.views}
+                  </span>
+                  <span className="block text-xs text-ink-muted">
+                    {item.unique_sessions} uniq
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-xs text-ink-muted">Avg Linger</span>
+                  <span className="font-display text-base font-semibold text-ink">
+                    {formatDuration(item.avg_linger_seconds)}
+                  </span>
+                  <span className="block text-xs text-ink-muted">
+                    {formatDuration(item.total_linger_seconds)} tot
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-xs text-ink-muted">Outreach</span>
+                  <span className="font-display text-base font-semibold text-ink">
+                    {item.contact_clicks}
+                  </span>
+                  <span className="block text-xs text-ink-muted">
+                    W:{item.whatsapp_clicks} C:{item.call_clicks} Q:{item.inquiries_count}
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3 h-1.5 w-full overflow-hidden rounded-pill bg-surface">
+                <div
+                  className="h-full rounded-pill bg-ink transition-all duration-500"
+                  style={{ width: `${Math.max(4, barPercent)}%` }}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Desktop & Tablet Product Engagement Table */}
+      <div className="hidden overflow-x-auto rounded-subtle border border-hairline bg-pure md:block">
         <table className="w-full min-w-max text-left text-sm">
           <thead className="border-b border-hairline bg-surface/65 text-xs font-medium text-ink-secondary">
             <tr>
