@@ -1,8 +1,12 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { CheckCircle2, Cloud, HardDrive, Save } from 'lucide-react';
+import { CheckCircle2, Cloud, HardDrive, Mail, Save, Send } from 'lucide-react';
 import type { StudioSettings } from '@/lib/data/types';
+import type {
+  EmailConfigStatus,
+  SendInquiryEmailResult,
+} from '@/lib/notifications/sendInquiryEmail';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input, Label, Textarea } from '@/components/ui/Input';
@@ -24,12 +28,40 @@ export function StudioSettingsTab({
   const [form, setForm] = useState<Partial<StudioSettings>>({});
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [emailStatus, setEmailStatus] = useState<EmailConfigStatus | null>(null);
+  const [testingEmail, setTestingEmail] = useState(false);
+  const [testResult, setTestResult] = useState<SendInquiryEmailResult | null>(
+    null,
+  );
 
   useEffect(() => {
     if (settings) {
       setForm(settings);
     }
   }, [settings]);
+
+  useEffect(() => {
+    fetch('/api/admin/test-email', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { status?: EmailConfigStatus } | null) => {
+        if (data?.status) setEmailStatus(data.status);
+      })
+      .catch(() => undefined);
+  }, [savedNotice]);
+
+  async function handleSendTestEmail() {
+    setTestingEmail(true);
+    setTestResult(null);
+    try {
+      const res = await fetch('/api/admin/test-email', { method: 'POST' });
+      const data = (await res.json()) as SendInquiryEmailResult;
+      setTestResult(data);
+    } catch {
+      setTestResult({ ok: false, error: 'Could not reach server.' });
+    } finally {
+      setTestingEmail(false);
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -231,6 +263,62 @@ export function StudioSettingsTab({
             </li>
           </ol>
         ) : null}
+
+        {/* Resend Email Alert Diagnostics */}
+        <div className="mt-4 space-y-3 border-t border-hairline pt-5">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+              <Mail className="h-3.5 w-3.5" /> Email Alerts (Resend)
+            </span>
+            {emailStatus?.apiKeyConfigured ? (
+              <Badge variant="success">Key Loaded</Badge>
+            ) : (
+              <Badge variant="warning">Missing Key</Badge>
+            )}
+          </div>
+
+          {emailStatus ? (
+            <div className="space-y-1 text-xs text-ink-secondary">
+              <p>
+                Sending from:{' '}
+                <span className="font-medium text-ink">
+                  {emailStatus.fromAddress}
+                </span>
+              </p>
+              <p>
+                Delivering to:{' '}
+                <span className="font-medium text-ink">
+                  {emailStatus.recipient || 'Not set'}
+                </span>
+              </p>
+            </div>
+          ) : null}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleSendTestEmail}
+            disabled={testingEmail}
+          >
+            <Send className="h-3.5 w-3.5" />
+            {testingEmail ? 'Sending Test...' : 'Send Test Alert Email'}
+          </Button>
+
+          {testResult ? (
+            <div
+              className={
+                testResult.ok
+                  ? 'rounded-subtle bg-studio-success/10 p-3 text-xs text-studio-success'
+                  : 'rounded-subtle bg-studio-danger/10 p-3 text-xs text-studio-danger'
+              }
+            >
+              {testResult.ok
+                ? `Test email accepted by Resend for ${testResult.recipient} (ID: ${testResult.id || 'ok'}). Check your Zoho Inbox & Spam.`
+                : testResult.error}
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   );

@@ -11,7 +11,7 @@ export const INITIAL_SETTINGS: StudioSettings = {
   tagline: 'Architectural Photo Printing, Custom Framing & Object Craft.',
   phone: '+91 98200 41200',
   whatsapp_number: '919820041200',
-  email: 'studio@motifprint.co',
+  email: 'enquiries@motifprintco.com',
   address: 'Studio 04, Kala Ghoda Design Precinct, Fort, Mumbai 400001',
   hours: 'Tue – Sun · 11:00 AM – 8:00 PM',
   maps_url: 'https://maps.google.com/?q=Kala+Ghoda+Mumbai',
