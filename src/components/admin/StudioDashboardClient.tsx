@@ -145,6 +145,7 @@ export function StudioDashboardClient({
           <InquiriesTab
             inquiries={inquiries}
             onUpdateStatus={setInquiryStatus}
+            onRefresh={loadDashboardData}
           />
         </TabsContent>
 

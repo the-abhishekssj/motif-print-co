@@ -1,13 +1,17 @@
 'use client';
 
-import { MessageCircle } from 'lucide-react';
+import { useState } from 'react';
+import { Mail, MessageCircle } from 'lucide-react';
 import type { Inquiry, InquiryStatus } from '@/lib/data/types';
 import { cn } from '@/lib/utils/cn';
+import { InquiryReplyDialog } from '@/components/admin/InquiryReplyDialog';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 
 interface InquiriesTabProps {
   inquiries: Inquiry[];
   onUpdateStatus: (inquiryId: string, status: InquiryStatus) => Promise<void>;
+  onRefresh: () => void;
 }
 
 const STATUS_BADGE: Record<
@@ -20,9 +24,16 @@ const STATUS_BADGE: Record<
 };
 
 /**
- * Monochrome customer inquiry inbox capturing quote requests from the storefront and product modals.
+ * Monochrome customer inquiry inbox with direct WhatsApp outreach
+ * and a built-in branded Motif email reply composer.
  */
-export function InquiriesTab({ inquiries, onUpdateStatus }: InquiriesTabProps) {
+export function InquiriesTab({
+  inquiries,
+  onUpdateStatus,
+  onRefresh,
+}: InquiriesTabProps) {
+  const [replyingTo, setReplyingTo] = useState<Inquiry | null>(null);
+
   if (inquiries.length === 0) {
     return (
       <div className="rounded-subtle border border-hairline bg-pure p-section-sm text-center text-sm text-ink-secondary">
@@ -101,23 +112,44 @@ export function InquiriesTab({ inquiries, onUpdateStatus }: InquiriesTabProps) {
                 })}
               </span>
 
-              {hasPhone ? (
-                <a
-                  href={`https://wa.me/${digits}?text=${encodeURIComponent(
-                    `Hi ${inquiry.customer_name}, following up from Motif Print Co. regarding ${inquiry.product_title || 'your print inquiry'}.`,
-                  )}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-ink underline underline-offset-4 hover:opacity-70"
+              <div className="flex flex-wrap items-center gap-3">
+                {hasPhone ? (
+                  <a
+                    href={`https://wa.me/${digits}?text=${encodeURIComponent(
+                      `Hi ${inquiry.customer_name}, following up from Motif Print Co. regarding ${inquiry.product_title || 'your print inquiry'}.`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 font-medium text-ink underline underline-offset-4 hover:opacity-70"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    Reply on WhatsApp →
+                  </a>
+                ) : null}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setReplyingTo(inquiry)}
                 >
-                  <MessageCircle className="h-3.5 w-3.5" />
-                  Reply on WhatsApp →
-                </a>
-              ) : null}
+                  <Mail className="h-3.5 w-3.5" />
+                  Reply with Branded Email
+                </Button>
+              </div>
             </div>
           </div>
         );
       })}
+
+      <InquiryReplyDialog
+        inquiry={replyingTo}
+        open={Boolean(replyingTo)}
+        onOpenChange={(open) => {
+          if (!open) setReplyingTo(null);
+        }}
+        onSent={onRefresh}
+      />
     </div>
   );
 }
