@@ -68,10 +68,12 @@ export function AnalyticsTab({
     if (!q) return sortedProducts;
     return sortedProducts.filter((item) => {
       const catLabel = CATEGORY_LABELS[item.category].toLowerCase();
+      const typeLabel = (item.product_type || '').toLowerCase();
       return (
         item.title.toLowerCase().includes(q) ||
         item.slug.toLowerCase().includes(q) ||
-        catLabel.includes(q)
+        catLabel.includes(q) ||
+        typeLabel.includes(q)
       );
     });
   }, [sortedProducts, searchQuery]);
@@ -80,7 +82,7 @@ export function AnalyticsTab({
     if (!overview) return;
     const headers = [
       'Product',
-      'Category',
+      'Product Type',
       'Visits',
       'Unique Visitors',
       'Avg Linger (sec)',
@@ -91,7 +93,7 @@ export function AnalyticsTab({
     ];
     const rows = sortedProducts.map((item) => [
       `"${item.title.replace(/"/g, '""')}"`,
-      CATEGORY_LABELS[item.category],
+      `"${(item.product_type || CATEGORY_LABELS[item.category]).replace(/"/g, '""')}"`,
       item.views,
       item.unique_sessions,
       item.avg_linger_seconds,
@@ -282,7 +284,7 @@ export function AnalyticsTab({
                       #{String(idx + 1).padStart(2, '0')}
                     </span>
                     <span className="text-xs text-ink-muted">
-                      {CATEGORY_LABELS[item.category]}
+                      {item.product_type || CATEGORY_LABELS[item.category]}
                     </span>
                     {!item.is_published ? (
                       <Badge variant="warning">Hidden</Badge>
@@ -410,7 +412,7 @@ export function AnalyticsTab({
                         </Link>
                         <div className="mt-1 flex items-center gap-2">
                           <span className="text-xs text-ink-muted">
-                            {CATEGORY_LABELS[item.category]}
+                            {item.product_type || CATEGORY_LABELS[item.category]}
                           </span>
                           {!item.is_published ? (
                             <Badge variant="warning">Hidden</Badge>

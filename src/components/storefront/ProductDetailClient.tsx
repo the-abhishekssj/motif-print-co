@@ -5,11 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, MessageCircle, PhoneCall } from 'lucide-react';
 import type { Product, StudioSettings } from '@/lib/data/types';
 import { useProductTelemetry } from '@/hooks/useProductTelemetry';
-import {
-  CATEGORY_LABELS,
-  MODEL_TYPE_LABELS,
-  ORIENTATION_LABELS,
-} from '@/lib/theme/tokens';
+import { MODEL_TYPE_LABELS, ORIENTATION_LABELS } from '@/lib/theme/tokens';
 import { cn } from '@/lib/utils/cn';
 import {
   buildTelUrl,
@@ -32,31 +28,51 @@ import {
 
 interface ProductDetailClientProps {
   product: Product;
+  variantFamily: Product[];
   relatedProducts: Product[];
+  variantCounts: Record<string, number>;
   settings: StudioSettings;
 }
 
 /**
- * Monochrome gallery product detail layout with active dwell telemetry,
- * finish customization synced to the 3D stage, and direct WhatsApp/Call/Quote outreach.
+ * Monochrome gallery product detail layout with interactive variant switching,
+ * optional 3D/photo-gallery stage, finish/color pills, and direct WhatsApp/Call/Quote outreach.
  */
 export function ProductDetailClient({
   product,
+  variantFamily,
   relatedProducts,
+  variantCounts,
   settings,
 }: ProductDetailClientProps) {
+  const [activeProductId, setActiveProductId] = useState<string>(product.id);
+  const activeProduct =
+    variantFamily.find((item) => item.id === activeProductId) ?? product;
+
   const [selectedFinish, setSelectedFinish] = useState<string>(
-    product.finishes[0] || '',
+    activeProduct.finishes[0] || '',
   );
   const [quoteOpen, setQuoteOpen] = useState(false);
 
-  const { getSessionId, trackContactClick } = useProductTelemetry(product.id);
+  const { getSessionId, trackContactClick } = useProductTelemetry(
+    activeProduct.id,
+  );
+
+  function handleSelectVariant(variant: Product) {
+    setActiveProductId(variant.id);
+    setSelectedFinish(variant.finishes[0] || '');
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/products/${variant.slug}`);
+    }
+  }
 
   const whatsappHref = buildWhatsAppUrl({
     phone: settings.whatsapp_number,
-    productTitle: product.title,
+    productTitle: activeProduct.title,
     finish: selectedFinish || undefined,
   });
+
+  const hasVariants = variantFamily.length > 1;
 
   return (
     <div className="mx-auto w-full max-w-studio px-gutter py-section-sm">
@@ -69,21 +85,22 @@ export function ProductDetailClient({
           Collection
         </Link>
         <span className="text-xs text-ink-muted">
-          {CATEGORY_LABELS[product.category]}
+          {activeProduct.product_type}
         </span>
       </div>
 
       <div className="grid gap-14 lg:grid-cols-12 lg:items-start">
-        {/* Left Sunlit 3D & Room Stage */}
+        {/* Left Sunlit 3D / Photo Gallery Stage */}
         <div className="lg:col-span-7">
           <AntiGravity preset="float">
             <ProductStage
-              title={product.title}
-              modelType={product.model_type}
-              defaultImageUrl={product.image_url}
-              galleryUrls={product.gallery_urls}
+              title={activeProduct.title}
+              modelType={activeProduct.model_type}
+              is3DEnabled={activeProduct.is_3d_enabled}
+              defaultImageUrl={activeProduct.image_url}
+              galleryUrls={activeProduct.gallery_urls}
               selectedFinish={selectedFinish}
-              allowRoomView={product.category === 'prints-frames'}
+              allowRoomView={activeProduct.category === 'prints-frames'}
             />
           </AntiGravity>
         </div>
@@ -93,17 +110,17 @@ export function ProductDetailClient({
           <AntiGravity preset="fade-up" delay={0.06} className="space-y-8">
             <div>
               <h1 className="font-display text-display-md font-medium tracking-tight text-ink">
-                {product.title}
+                {activeProduct.title}
               </h1>
-              {product.subtitle ? (
+              {activeProduct.subtitle ? (
                 <p className="mt-2 text-sm text-ink-secondary">
-                  {product.subtitle}
+                  {activeProduct.subtitle}
                 </p>
               ) : null}
 
               <div className="mt-6 flex items-baseline gap-2.5 border-y border-hairline py-4">
                 <span className="font-display text-2xl font-medium text-ink">
-                  {formatCurrency(product.starting_price_inr, 'INR')}
+                  {formatCurrency(activeProduct.starting_price_inr, 'INR')}
                 </span>
                 <span className="text-xs text-ink-muted">
                   starting · custom photo print included
@@ -112,17 +129,57 @@ export function ProductDetailClient({
             </div>
 
             <p className="text-sm leading-relaxed text-ink-secondary">
-              {product.description}
+              {activeProduct.description}
             </p>
 
-            {/* Finish Selector Pills */}
-            {product.finishes.length > 0 ? (
+            {/* Variant / Style Switcher */}
+            {hasVariants ? (
               <div className="space-y-3">
                 <span className="block text-xs font-medium text-ink-muted">
-                  Finish Preview
+                  Style / Variant ({variantFamily.length} options)
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {product.finishes.map((finish) => (
+                  {variantFamily.map((variant) => {
+                    const isSelected = variant.id === activeProduct.id;
+                    const label = variant.variant_label || variant.title;
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        onClick={() => handleSelectVariant(variant)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-pill px-4 py-2 text-xs font-medium transition-all',
+                          isSelected
+                            ? 'bg-ink text-paper'
+                            : 'border border-hairline bg-pure text-ink-secondary hover:border-ink/40 hover:text-ink',
+                        )}
+                      >
+                        <span>{label}</span>
+                        {variant.is_3d_enabled ? (
+                          <span
+                            className={cn(
+                              'text-badge',
+                              isSelected ? 'text-paper/75' : 'text-ink-muted',
+                            )}
+                          >
+                            3D
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+
+            {/* Color / Finish Selector Pills */}
+            {activeProduct.finishes.length > 0 ? (
+              <div className="space-y-3">
+                <span className="block text-xs font-medium text-ink-muted">
+                  Color / Finish Options
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {activeProduct.finishes.map((finish) => (
                     <button
                       key={finish}
                       type="button"
@@ -144,22 +201,29 @@ export function ProductDetailClient({
             {/* Clean Hairline Spec Rows */}
             <div className="divide-y divide-hairline border-y border-hairline text-sm">
               <div className="flex justify-between gap-4 py-3.5">
+                <span className="text-ink-muted">Product Type</span>
+                <span className="text-right text-ink">
+                  {activeProduct.product_type}
+                </span>
+              </div>
+              <div className="flex justify-between gap-4 py-3.5">
                 <span className="text-ink-muted">Dimensions</span>
                 <span className="text-right text-ink">
-                  {product.dimensions || 'Custom to order'}
+                  {activeProduct.dimensions || 'Custom to order'}
                 </span>
               </div>
               <div className="flex justify-between gap-4 py-3.5">
                 <span className="text-ink-muted">Material</span>
                 <span className="text-right text-ink">
-                  {product.material_spec || 'Archival studio grade'}
+                  {activeProduct.material_spec || 'Archival studio grade'}
                 </span>
               </div>
               <div className="flex justify-between gap-4 py-3.5">
-                <span className="text-ink-muted">Format</span>
+                <span className="text-ink-muted">Preview</span>
                 <span className="text-right text-ink">
-                  {MODEL_TYPE_LABELS[product.model_type]} ·{' '}
-                  {ORIENTATION_LABELS[product.orientation]}
+                  {activeProduct.is_3d_enabled
+                    ? `${MODEL_TYPE_LABELS[activeProduct.model_type]} · ${ORIENTATION_LABELS[activeProduct.orientation]} · 3D & 2D`
+                    : `Product Gallery · 2D Photo Preview`}
                 </span>
               </div>
             </div>
@@ -204,8 +268,9 @@ export function ProductDetailClient({
                       </DialogDescription>
                     </DialogHeader>
                     <InquiryForm
-                      productId={product.id}
-                      productTitle={product.title}
+                      key={`${activeProduct.id}-${selectedFinish}`}
+                      productId={activeProduct.id}
+                      productTitle={activeProduct.title}
                       preferredFinish={selectedFinish}
                       sessionId={getSessionId()}
                     />
@@ -237,7 +302,11 @@ export function ProductDetailClient({
           </div>
           <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {relatedProducts.map((item) => (
-              <ProductCard key={item.id} product={item} />
+              <ProductCard
+                key={item.id}
+                product={item}
+                variantCount={variantCounts[item.id] ?? 0}
+              />
             ))}
           </div>
         </section>

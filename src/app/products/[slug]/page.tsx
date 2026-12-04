@@ -39,8 +39,34 @@ export default async function ProductPage(context: {
     notFound();
   }
 
+  const rootParentId = product.parent_product_id ?? product.id;
+
+  const variantFamily = allProducts
+    .filter(
+      (item) =>
+        item.id === rootParentId || item.parent_product_id === rootParentId,
+    )
+    .sort((a, b) => {
+      if (a.id === rootParentId) return -1;
+      if (b.id === rootParentId) return 1;
+      return a.created_at.localeCompare(b.created_at);
+    });
+
+  const variantCountMap: Record<string, number> = {};
+  for (const item of allProducts) {
+    if (item.parent_product_id) {
+      variantCountMap[item.parent_product_id] =
+        (variantCountMap[item.parent_product_id] ?? 0) + 1;
+    }
+  }
+
+  const familyIds = new Set(variantFamily.map((item) => item.id));
   const related = allProducts
-    .filter((item) => item.id !== product.id)
+    .filter(
+      (item) =>
+        !familyIds.has(item.id) &&
+        (!item.parent_product_id || item.show_in_catalog),
+    )
     .slice(0, 3);
 
   return (
@@ -49,7 +75,9 @@ export default async function ProductPage(context: {
       <main className="flex-1">
         <ProductDetailClient
           product={product}
+          variantFamily={variantFamily.length > 1 ? variantFamily : [product]}
           relatedProducts={related}
+          variantCounts={variantCountMap}
           settings={settings}
         />
       </main>

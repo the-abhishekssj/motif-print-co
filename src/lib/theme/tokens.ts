@@ -22,6 +22,95 @@ export const MODEL_TYPE_LABELS: Record<ModelType, string> = {
   keychain: 'Acrylic Keychain',
 };
 
+export const DEFAULT_PRODUCT_TYPES: readonly string[] = [
+  'Framed Prints',
+  'Textured Canvas',
+  'Mugs',
+  'Mason Jars',
+  'Flasks & Bottles',
+  'Tote Bags',
+  'T-Shirts',
+  'Acrylic Keychains',
+];
+
+/**
+ * Infers a clean segregated product type label for legacy records
+ * that predate custom product_type classification.
+ */
+export function inferDefaultProductType(item: {
+  model_type: ModelType;
+  slug?: string;
+  title?: string;
+}): string {
+  const labelText = `${item.slug ?? ''} ${item.title ?? ''}`.toLowerCase();
+  if (item.model_type === 'framed-print') {
+    if (labelText.includes('canvas') && !labelText.includes('framed')) {
+      return 'Textured Canvas';
+    }
+    return 'Framed Prints';
+  }
+  switch (item.model_type) {
+    case 'mug':
+      return 'Mugs';
+    case 'mason-jar':
+      return 'Mason Jars';
+    case 'bottle':
+      return 'Flasks & Bottles';
+    case 'tote-bag':
+      return 'Tote Bags';
+    case 't-shirt':
+      return 'T-Shirts';
+    case 'keychain':
+      return 'Acrylic Keychains';
+    default:
+      return 'Framed Prints';
+  }
+}
+
+/**
+ * Collects unique product types in consistent editorial order
+ * (curated presets first, followed alphabetically by studio-created custom types).
+ */
+export function collectProductTypes(
+  products: Array<{
+    product_type?: string | null;
+    model_type: ModelType;
+    slug?: string;
+    title?: string;
+  }>,
+  includePresets = true,
+): string[] {
+  const seen = new Map<string, string>();
+
+  if (includePresets) {
+    for (const preset of DEFAULT_PRODUCT_TYPES) {
+      seen.set(preset.toLowerCase(), preset);
+    }
+  }
+
+  const customTypes: string[] = [];
+  for (const product of products) {
+    const raw =
+      (product.product_type ?? '').trim() || inferDefaultProductType(product);
+    const key = raw.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, raw);
+      const isPreset = DEFAULT_PRODUCT_TYPES.some(
+        (preset) => preset.toLowerCase() === key,
+      );
+      if (!isPreset) {
+        customTypes.push(raw);
+      }
+    }
+  }
+
+  const orderedPresets = DEFAULT_PRODUCT_TYPES.filter((preset) =>
+    seen.has(preset.toLowerCase()),
+  );
+  customTypes.sort((a, b) => a.localeCompare(b));
+  return [...orderedPresets, ...customTypes];
+}
+
 export const ORIENTATION_LABELS: Record<ProductOrientation, string> = {
   portrait: 'Portrait',
   landscape: 'Landscape',

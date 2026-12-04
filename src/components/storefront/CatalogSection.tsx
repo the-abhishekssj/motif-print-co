@@ -1,9 +1,8 @@
 'use client';
 
 import { RotateCcw, Search } from 'lucide-react';
-import type { Product, ProductCategory } from '@/lib/data/types';
+import type { Product } from '@/lib/data/types';
 import { useProducts } from '@/hooks/useProducts';
-import { CATEGORY_LABELS } from '@/lib/theme/tokens';
 import { cn } from '@/lib/utils/cn';
 import { AntiGravity } from '@/components/motif/AntiGravity';
 import { ProductCard } from '@/components/motif/ProductCard';
@@ -14,26 +13,26 @@ interface CatalogSectionProps {
   products: Product[];
 }
 
-const CATEGORY_TABS: Array<{ id: ProductCategory | 'all'; label: string }> = [
-  { id: 'all', label: 'All Works' },
-  { id: 'prints-frames', label: CATEGORY_LABELS['prints-frames'] },
-  { id: 'drinkware', label: CATEGORY_LABELS.drinkware },
-  { id: 'apparel-carry', label: CATEGORY_LABELS['apparel-carry'] },
-  { id: 'desk-objects', label: CATEGORY_LABELS['desk-objects'] },
-];
-
 /**
- * Airy gallery collection grid using curated spacing and clean pill filters.
+ * Airy gallery collection grid segregated directly by specific Product Types
+ * with variant count indicators and clean search filtering.
  */
 export function CatalogSection({ products }: CatalogSectionProps) {
   const {
     filters,
+    productTypes,
+    variantsByParentId,
     filteredProducts,
     hasActiveFilters,
-    setCategory,
+    setProductType,
     setSearch,
     resetFilters,
   } = useProducts(products);
+
+  const typeTabs: Array<{ id: string; label: string }> = [
+    { id: 'all', label: 'All Works' },
+    ...productTypes.map((typeLabel) => ({ id: typeLabel, label: typeLabel })),
+  ];
 
   return (
     <section
@@ -43,29 +42,33 @@ export function CatalogSection({ products }: CatalogSectionProps) {
       <AntiGravity preset="fade-up">
         <SectionHeader
           title="The Collection"
-          description="Select any medium below to rotate it in daylight 3D, test your own photograph, or contact the studio for custom sizing."
+          description="Browse by specific print surface or object type—inspect supported items in daylight 3D, test your own photograph, or switch across finishes and variants."
         />
       </AntiGravity>
 
-      {/* Clean Single-Row Filter Strip */}
+      {/* Flat Segregated Product Type Filter Strip */}
       <AntiGravity preset="fade-up" delay={0.04}>
         <div className="mb-14 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex flex-wrap items-center gap-2">
-            {CATEGORY_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setCategory(tab.id)}
-                className={cn(
-                  'rounded-pill px-4 py-2 text-xs font-medium transition-all',
-                  filters.category === tab.id
-                    ? 'bg-ink text-paper'
-                    : 'bg-surface/80 text-ink-secondary hover:bg-surface hover:text-ink',
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
+            {typeTabs.map((tab) => {
+              const isSelected =
+                filters.productType.toLowerCase() === tab.id.toLowerCase();
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setProductType(tab.id)}
+                  className={cn(
+                    'rounded-pill px-4 py-2 text-xs font-medium transition-all',
+                    isSelected
+                      ? 'bg-ink text-paper'
+                      : 'bg-surface/80 text-ink-secondary hover:bg-surface hover:text-ink',
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           <div className="flex items-center gap-4">
@@ -125,7 +128,10 @@ export function CatalogSection({ products }: CatalogSectionProps) {
               preset="item"
               className={cn(index % 3 === 1 && 'lg:translate-y-8')}
             >
-              <ProductCard product={product} />
+              <ProductCard
+                product={product}
+                variantCount={(variantsByParentId.get(product.id) ?? []).length}
+              />
             </AntiGravity>
           ))}
         </AntiGravity>

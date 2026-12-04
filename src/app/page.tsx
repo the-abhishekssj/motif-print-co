@@ -20,7 +20,9 @@ export default async function HomePage() {
   ]);
 
   const heroProduct =
-    products.find((p) => p.model_type === 'mug') || products[0];
+    products.find((p) => p.is_3d_enabled && p.model_type === 'mug') ||
+    products.find((p) => p.is_3d_enabled) ||
+    products[0];
 
   return (
     <>
@@ -58,6 +60,7 @@ export default async function HomePage() {
                 <ProductStage
                   title={heroProduct.title}
                   modelType={heroProduct.model_type}
+                  is3DEnabled={heroProduct.is_3d_enabled}
                   defaultImageUrl={heroProduct.image_url}
                   galleryUrls={heroProduct.gallery_urls}
                   selectedFinish={heroProduct.finishes[0]}

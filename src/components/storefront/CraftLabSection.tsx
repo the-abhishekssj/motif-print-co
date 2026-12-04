@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { Product, StudioSettings } from '@/lib/data/types';
-import { MODEL_TYPE_LABELS } from '@/lib/theme/tokens';
 import { cn } from '@/lib/utils/cn';
 import { buildWhatsAppUrl, formatCurrency } from '@/lib/utils/format';
 import { AntiGravity } from '@/components/motif/AntiGravity';
@@ -18,15 +17,17 @@ interface CraftLabSectionProps {
 }
 
 /**
- * Editorial 3D object showcase pairing a quiet typographic index
+ * Editorial 3D object showcase pairing a quiet typographic index of 3D-enabled pieces
  * with a sunlit interactive 3D plinth and live finish switching.
  */
 export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
+  const interactiveProducts = products.filter((p) => p.is_3d_enabled);
   const [activeId, setActiveId] = useState<string>(
-    products[1]?.id || products[0]?.id || '',
+    interactiveProducts[1]?.id || interactiveProducts[0]?.id || '',
   );
   const activeProduct =
-    products.find((p) => p.id === activeId) || products[0];
+    interactiveProducts.find((p) => p.id === activeId) ||
+    interactiveProducts[0];
   const [selectedFinish, setSelectedFinish] = useState<string | undefined>(
     activeProduct?.finishes[0],
   );
@@ -54,7 +55,7 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
         <div className="grid gap-14 lg:grid-cols-12 lg:items-start">
           {/* Clean Hairline Typographic Index */}
           <div className="divide-y divide-hairline border-t border-hairline lg:col-span-5">
-            {products.map((item) => {
+            {interactiveProducts.map((item) => {
               const isSelected = item.id === activeProduct.id;
               return (
                 <button
@@ -81,7 +82,8 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
                         {item.title}
                       </span>
                       <span className="mt-0.5 block text-xs text-ink-muted">
-                        {MODEL_TYPE_LABELS[item.model_type]}
+                        {item.product_type}
+                        {item.variant_label ? ` · ${item.variant_label}` : ''}
                       </span>
                     </div>
                   </div>
@@ -109,6 +111,7 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
             <ProductStage
               title={activeProduct.title}
               modelType={activeProduct.model_type}
+              is3DEnabled={activeProduct.is_3d_enabled}
               defaultImageUrl={activeProduct.image_url}
               galleryUrls={activeProduct.gallery_urls}
               selectedFinish={activeFinish}

@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminAuthenticated } from '@/lib/auth/adminSession';
-import { createProduct, getProducts } from '@/lib/data/repository';
+import {
+  createProduct,
+  getProducts,
+  ProductValidationError,
+} from '@/lib/data/repository';
 import type { ProductInput } from '@/lib/data/types';
 
 export async function GET(request: NextRequest) {
@@ -38,7 +42,14 @@ export async function POST(request: NextRequest) {
       subtitle: body.subtitle || '',
       description: body.description || '',
       category: body.category || 'prints-frames',
+      product_type: body.product_type,
       model_type: body.model_type || 'framed-print',
+      is_3d_enabled:
+        typeof body.is_3d_enabled === 'boolean' ? body.is_3d_enabled : true,
+      parent_product_id: body.parent_product_id || null,
+      variant_label: body.variant_label || '',
+      show_in_catalog:
+        typeof body.show_in_catalog === 'boolean' ? body.show_in_catalog : true,
       starting_price_inr: Number(body.starting_price_inr) || 0,
       dimensions: body.dimensions || '',
       material_spec: body.material_spec || '',
@@ -55,9 +66,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ product: created }, { status: 201 });
   } catch (error) {
+    const status = error instanceof ProductValidationError ? 400 : 500;
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Failed to create product' },
-      { status: 500 },
+      { status },
     );
   }
 }

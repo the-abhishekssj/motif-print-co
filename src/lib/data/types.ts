@@ -33,7 +33,12 @@ export interface Product {
   subtitle: string;
   description: string;
   category: ProductCategory;
+  product_type: string;
   model_type: ModelType;
+  is_3d_enabled: boolean;
+  parent_product_id: string | null;
+  variant_label: string;
+  show_in_catalog: boolean;
   starting_price_inr: number;
   dimensions: string;
   material_spec: string;
@@ -54,7 +59,12 @@ export interface ProductInput {
   subtitle: string;
   description: string;
   category: ProductCategory;
+  product_type?: string;
   model_type: ModelType;
+  is_3d_enabled?: boolean;
+  parent_product_id?: string | null;
+  variant_label?: string;
+  show_in_catalog?: boolean;
   starting_price_inr: number;
   dimensions: string;
   material_spec: string;
@@ -81,6 +91,7 @@ export interface ProductAnalyticsItem {
   title: string;
   slug: string;
   category: ProductCategory;
+  product_type: string;
   model_type: ModelType;
   image_url: string;
   is_published: boolean;

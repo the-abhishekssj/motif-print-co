@@ -23,11 +23,48 @@ import type {
   StudioSettings,
 } from '@/lib/data/types';
 import { slugify } from '@/lib/utils/format';
+import { inferDefaultProductType } from '@/lib/theme/tokens';
 
 const LOCAL_DB_PATH = process.env.VERCEL
   ? path.join(os.tmpdir(), 'motif-db.json')
   : path.join(process.cwd(), 'data', 'motif-db.json');
 const LOCAL_UPLOADS_DIR = path.join(process.cwd(), 'public', 'uploads');
+
+export class ProductValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ProductValidationError';
+  }
+}
+
+function isMissingColumnError(err: { code?: string; message?: string } | null): boolean {
+  if (!err) return false;
+  const msg = (err.message || '').toLowerCase();
+  return (
+    err.code === 'PGRST204' ||
+    err.code === '42703' ||
+    msg.includes('could not find the') ||
+    (msg.includes('column') && msg.includes('does not exist'))
+  );
+}
+
+function normalizeProduct(raw: Product): Product {
+  const cleanType =
+    typeof raw.product_type === 'string' && raw.product_type.trim()
+      ? raw.product_type.trim()
+      : inferDefaultProductType(raw);
+  return {
+    ...raw,
+    product_type: cleanType,
+    is_3d_enabled:
+      typeof raw.is_3d_enabled === 'boolean' ? raw.is_3d_enabled : true,
+    parent_product_id: raw.parent_product_id ? String(raw.parent_product_id) : null,
+    variant_label:
+      typeof raw.variant_label === 'string' ? raw.variant_label.trim() : '',
+    show_in_catalog:
+      typeof raw.show_in_catalog === 'boolean' ? raw.show_in_catalog : true,
+  };
+}
 
 function isMissingTableError(err: { code?: string; message?: string } | null): boolean {
   if (!err) return false;
@@ -76,7 +113,9 @@ async function ensureLocalDb(): Promise<LocalDatabase> {
     const raw = await fs.readFile(LOCAL_DB_PATH, 'utf8');
     const parsed = JSON.parse(raw) as Partial<LocalDatabase>;
     return {
-      products: Array.isArray(parsed.products) ? parsed.products : INITIAL_PRODUCTS,
+      products: Array.isArray(parsed.products)
+        ? parsed.products.map((p) => normalizeProduct(p))
+        : INITIAL_PRODUCTS.map((p) => normalizeProduct(p)),
       events: Array.isArray(parsed.events) ? parsed.events : INITIAL_EVENTS,
       inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : INITIAL_INQUIRIES,
       settings: parsed.settings
@@ -178,6 +217,7 @@ function aggregateAnalytics(
       title: product.title,
       slug: product.slug,
       category: product.category,
+      product_type: product.product_type,
       model_type: product.model_type,
       image_url: product.image_url,
       is_published: product.is_published,
@@ -239,13 +279,14 @@ export async function getProducts(options?: {
     const { data, error } = await query;
     if (error) {
       if (isMissingTableError(error)) {
-        return includeUnpublished
+        const list = includeUnpublished
           ? [...INITIAL_PRODUCTS]
           : INITIAL_PRODUCTS.filter((p) => p.is_published);
+        return list.map((p) => normalizeProduct(p));
       }
       throw new Error(`Supabase getProducts error: ${error.message}`);
     }
-    return (data ?? []) as Product[];
+    return ((data ?? []) as Product[]).map((p) => normalizeProduct(p));
   }
 
   const db = await ensureLocalDb();
@@ -273,15 +314,14 @@ export async function getProductBySlug(
     const { data, error } = await query.maybeSingle();
     if (error) {
       if (isMissingTableError(error)) {
-        return (
-          INITIAL_PRODUCTS.find(
-            (p) => p.slug === slug && (includeUnpublished || p.is_published),
-          ) ?? null
+        const match = INITIAL_PRODUCTS.find(
+          (p) => p.slug === slug && (includeUnpublished || p.is_published),
         );
+        return match ? normalizeProduct(match) : null;
       }
       throw new Error(`Supabase getProductBySlug error: ${error.message}`);
     }
-    return (data as Product | null) ?? null;
+    return data ? normalizeProduct(data as Product) : null;
   }
 
   const db = await ensureLocalDb();
@@ -294,9 +334,46 @@ export async function getProductBySlug(
 export async function createProduct(input: ProductInput): Promise<Product> {
   const now = new Date().toISOString();
   const baseSlug = slugify(input.slug || input.title) || `product-${Date.now()}`;
+  const cleanProductType =
+    (input.product_type ?? '').trim() ||
+    inferDefaultProductType({
+      model_type: input.model_type,
+      slug: baseSlug,
+      title: input.title,
+    });
+  const is3DEnabled =
+    typeof input.is_3d_enabled === 'boolean' ? input.is_3d_enabled : true;
+  const parentId = input.parent_product_id ? input.parent_product_id.trim() || null : null;
+  const variantLabel = (input.variant_label ?? '').trim();
+  const showInCatalog =
+    typeof input.show_in_catalog === 'boolean' ? input.show_in_catalog : true;
   const supabase = getSupabaseAdminClient();
 
   if (supabase) {
+    if (parentId) {
+      const { data: parentRow, error: parentErr } = await supabase
+        .from('products')
+        .select('id, parent_product_id')
+        .eq('id', parentId)
+        .maybeSingle();
+      if (parentErr) {
+        if (isMissingColumnError(parentErr)) {
+          throw new Error(
+            'Supabase products table needs the latest columns. Run the updated supabase/schema.sql in Supabase SQL Editor and retry.',
+          );
+        }
+        throw new Error(`Supabase parent check error: ${parentErr.message}`);
+      }
+      if (!parentRow) {
+        throw new ProductValidationError('Selected parent product does not exist.');
+      }
+      if ((parentRow as { parent_product_id?: string | null }).parent_product_id) {
+        throw new ProductValidationError(
+          'Parent product cannot itself be a variant of another product.',
+        );
+      }
+    }
+
     const { data: existing } = await supabase
       .from('products')
       .select('id')
@@ -309,6 +386,11 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       .insert({
         ...input,
         slug: finalSlug,
+        product_type: cleanProductType,
+        is_3d_enabled: is3DEnabled,
+        parent_product_id: parentId,
+        variant_label: variantLabel,
+        show_in_catalog: showInCatalog,
         gallery_urls:
           input.gallery_urls.length > 0 ? input.gallery_urls : [input.image_url],
         created_at: now,
@@ -316,12 +398,32 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       })
       .select('*')
       .single();
-    if (error) throw new Error(`Supabase createProduct error: ${error.message}`);
-    return data as Product;
+    if (error) {
+      if (isMissingColumnError(error)) {
+        throw new Error(
+          'Supabase products table needs the latest columns. Run the updated supabase/schema.sql in Supabase SQL Editor and retry.',
+        );
+      }
+      throw new Error(`Supabase createProduct error: ${error.message}`);
+    }
+    return normalizeProduct(data as Product);
   }
 
   return withLocalLock(async () => {
     const db = await ensureLocalDb();
+
+    if (parentId) {
+      const parent = db.products.find((p) => p.id === parentId);
+      if (!parent) {
+        throw new ProductValidationError('Selected parent product does not exist.');
+      }
+      if (parent.parent_product_id) {
+        throw new ProductValidationError(
+          'Parent product cannot itself be a variant of another product.',
+        );
+      }
+    }
+
     const slugTaken = db.products.some((p) => p.slug === baseSlug);
     const finalSlug = slugTaken ? `${baseSlug}-${Date.now().toString().slice(-4)}` : baseSlug;
 
@@ -332,7 +434,12 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       subtitle: input.subtitle.trim(),
       description: input.description.trim(),
       category: input.category,
+      product_type: cleanProductType,
       model_type: input.model_type,
+      is_3d_enabled: is3DEnabled,
+      parent_product_id: parentId,
+      variant_label: variantLabel,
+      show_in_catalog: showInCatalog,
       starting_price_inr: Math.max(0, Number(input.starting_price_inr) || 0),
       dimensions: input.dimensions.trim(),
       material_spec: input.material_spec.trim(),
@@ -352,7 +459,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 
     db.products.unshift(created);
     await writeLocalDb(db);
-    return created;
+    return normalizeProduct(created);
   });
 }
 
@@ -361,19 +468,87 @@ export async function updateProduct(
   input: Partial<ProductInput>,
 ): Promise<Product | null> {
   const now = new Date().toISOString();
+  const hasParentPatch = input.parent_product_id !== undefined;
+  const nextParentId = hasParentPatch
+    ? input.parent_product_id
+      ? input.parent_product_id.trim() || null
+      : null
+    : undefined;
+
+  if (nextParentId === id) {
+    throw new ProductValidationError(
+      'Cannot link a product as a variant of itself.',
+    );
+  }
+
   const supabase = getSupabaseAdminClient();
 
   if (supabase) {
+    if (nextParentId) {
+      const [{ data: childRows, error: childErr }, { data: parentRow, error: parentErr }] =
+        await Promise.all([
+          supabase
+            .from('products')
+            .select('id')
+            .eq('parent_product_id', id)
+            .limit(1),
+          supabase
+            .from('products')
+            .select('id, parent_product_id')
+            .eq('id', nextParentId)
+            .maybeSingle(),
+        ]);
+      if (childErr || parentErr) {
+        const err = childErr || parentErr;
+        if (isMissingColumnError(err)) {
+          throw new Error(
+            'Supabase products table needs the latest columns. Run the updated supabase/schema.sql in Supabase SQL Editor and retry.',
+          );
+        }
+        throw new Error(`Supabase variant check error: ${err?.message}`);
+      }
+      if ((childRows ?? []).length > 0) {
+        throw new ProductValidationError(
+          'Reassign or remove this product’s child variants before making it a variant.',
+        );
+      }
+      if (!parentRow) {
+        throw new ProductValidationError('Selected parent product does not exist.');
+      }
+      if ((parentRow as { parent_product_id?: string | null }).parent_product_id) {
+        throw new ProductValidationError(
+          'Parent product cannot itself be a variant of another product.',
+        );
+      }
+    }
+
     const patch: Record<string, unknown> = { ...input, updated_at: now };
     if (input.slug) patch.slug = slugify(input.slug);
+    if (input.product_type !== undefined) {
+      patch.product_type = input.product_type.trim() || undefined;
+    }
+    if (hasParentPatch) {
+      patch.parent_product_id = nextParentId;
+    }
+    if (input.variant_label !== undefined) {
+      patch.variant_label = input.variant_label.trim();
+    }
+
     const { data, error } = await supabase
       .from('products')
       .update(patch)
       .eq('id', id)
       .select('*')
       .maybeSingle();
-    if (error) throw new Error(`Supabase updateProduct error: ${error.message}`);
-    return (data as Product | null) ?? null;
+    if (error) {
+      if (isMissingColumnError(error)) {
+        throw new Error(
+          'Supabase products table needs the latest columns. Run the updated supabase/schema.sql in Supabase SQL Editor and retry.',
+        );
+      }
+      throw new Error(`Supabase updateProduct error: ${error.message}`);
+    }
+    return data ? normalizeProduct(data as Product) : null;
   }
 
   return withLocalLock(async () => {
@@ -381,7 +556,25 @@ export async function updateProduct(
     const index = db.products.findIndex((p) => p.id === id);
     if (index === -1) return null;
 
-    const existing = db.products[index];
+    if (nextParentId) {
+      const hasChildren = db.products.some((p) => p.parent_product_id === id);
+      if (hasChildren) {
+        throw new ProductValidationError(
+          'Reassign or remove this product’s child variants before making it a variant.',
+        );
+      }
+      const parent = db.products.find((p) => p.id === nextParentId);
+      if (!parent) {
+        throw new ProductValidationError('Selected parent product does not exist.');
+      }
+      if (parent.parent_product_id) {
+        throw new ProductValidationError(
+          'Parent product cannot itself be a variant of another product.',
+        );
+      }
+    }
+
+    const existing = normalizeProduct(db.products[index]);
     const nextSlug = input.slug ? slugify(input.slug) : existing.slug;
     const nextImage = input.image_url ?? existing.image_url;
     const nextGallery =
@@ -390,11 +583,39 @@ export async function updateProduct(
           ? input.gallery_urls
           : [nextImage]
         : existing.gallery_urls;
+    const nextModelType = input.model_type ?? existing.model_type;
+    const nextTitle = input.title !== undefined ? input.title.trim() : existing.title;
+    const nextProductType =
+      input.product_type !== undefined
+        ? input.product_type.trim() ||
+          inferDefaultProductType({
+            model_type: nextModelType,
+            slug: nextSlug,
+            title: nextTitle,
+          })
+        : existing.product_type;
 
     const updated: Product = {
       ...existing,
       ...input,
+      title: nextTitle,
       slug: nextSlug || existing.slug,
+      product_type: nextProductType,
+      is_3d_enabled:
+        input.is_3d_enabled !== undefined
+          ? Boolean(input.is_3d_enabled)
+          : existing.is_3d_enabled,
+      parent_product_id: hasParentPatch
+        ? (nextParentId ?? null)
+        : existing.parent_product_id,
+      variant_label:
+        input.variant_label !== undefined
+          ? input.variant_label.trim()
+          : existing.variant_label,
+      show_in_catalog:
+        input.show_in_catalog !== undefined
+          ? Boolean(input.show_in_catalog)
+          : existing.show_in_catalog,
       image_url: nextImage,
       gallery_urls: nextGallery,
       starting_price_inr:
@@ -406,7 +627,7 @@ export async function updateProduct(
 
     db.products[index] = updated;
     await writeLocalDb(db);
-    return updated;
+    return normalizeProduct(updated);
   });
 }
 
@@ -422,7 +643,11 @@ export async function deleteProduct(id: string): Promise<boolean> {
   return withLocalLock(async () => {
     const db = await ensureLocalDb();
     const before = db.products.length;
-    db.products = db.products.filter((p) => p.id !== id);
+    db.products = db.products
+      .filter((p) => p.id !== id)
+      .map((p) =>
+        p.parent_product_id === id ? { ...p, parent_product_id: null } : p,
+      );
     if (db.products.length === before) return false;
     db.events = db.events.filter((e) => e.product_id !== id);
     await writeLocalDb(db);
@@ -503,12 +728,16 @@ export async function getAnalyticsOverview(): Promise<AnalyticsOverview> {
     if (eventsRes.error) throw new Error(eventsRes.error.message);
     if (inquiriesRes.error) throw new Error(inquiriesRes.error.message);
 
-    return aggregateAnalytics(
-      (productsRes.data ?? []) as Product[],
+    const rawProducts = (productsRes.data ?? []) as Product[];
+    const needsColumnMigration =
+      rawProducts.length > 0 && !('is_3d_enabled' in rawProducts[0]);
+    const overview = aggregateAnalytics(
+      rawProducts.map((p) => normalizeProduct(p)),
       (eventsRes.data ?? []) as ProductEvent[],
       (inquiriesRes.data ?? []) as Inquiry[],
       mode,
     );
+    return needsColumnMigration ? { ...overview, schema_pending: true } : overview;
   }
 
   const db = await ensureLocalDb();

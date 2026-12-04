@@ -28,6 +28,7 @@ const Product3DCanvas = dynamic(
 interface ProductStageProps {
   title: string;
   modelType: ModelType;
+  is3DEnabled?: boolean;
   defaultImageUrl: string;
   galleryUrls: string[];
   selectedFinish?: string;
@@ -35,22 +36,25 @@ interface ProductStageProps {
   compact?: boolean;
 }
 
-type StageViewMode = '3d' | 'room' | 'artwork';
+type StageViewMode = '3d' | 'gallery' | 'room' | 'artwork';
 
 /**
- * Gallery-clean 3D inspection plinth with floating pill mode switches,
- * sample artwork swatches, and instant browser-local "Try Your Own Photo" preview.
+ * Gallery inspection plinth that switches cleanly between interactive WebGL 3D
+ * and high-res photo gallery + 2D photo upload preview depending on `is3DEnabled`.
  */
 export function ProductStage({
   title,
   modelType,
+  is3DEnabled = true,
   defaultImageUrl,
   galleryUrls,
   selectedFinish,
   allowRoomView = false,
   compact = false,
 }: ProductStageProps) {
-  const [viewMode, setViewMode] = useState<StageViewMode>('3d');
+  const [viewMode, setViewMode] = useState<StageViewMode>(
+    is3DEnabled ? '3d' : 'gallery',
+  );
   const [activeImage, setActiveImage] = useState(defaultImageUrl);
   const [customPhotoUrl, setCustomPhotoUrl] = useState<string | null>(null);
   const [autoRotate, setAutoRotate] = useState(true);
@@ -59,6 +63,17 @@ export function ProductStage({
   useEffect(() => {
     setActiveImage(defaultImageUrl);
   }, [defaultImageUrl]);
+
+  useEffect(() => {
+    setViewMode((current) => {
+      if (!is3DEnabled && current === '3d') return 'gallery';
+      if (is3DEnabled && current === 'gallery') return '3d';
+      if (!allowRoomView && current === 'room') {
+        return is3DEnabled ? '3d' : 'gallery';
+      }
+      return current;
+    });
+  }, [is3DEnabled, allowRoomView]);
 
   useEffect(() => {
     return () => {
@@ -76,8 +91,7 @@ export function ProductStage({
     }
     const objectUrl = URL.createObjectURL(file);
     setCustomPhotoUrl(objectUrl);
-    setActiveImage(objectUrl);
-    setViewMode('3d');
+    setViewMode(is3DEnabled ? '3d' : 'artwork');
   }
 
   function handleResetToSample() {
@@ -86,12 +100,14 @@ export function ProductStage({
       setCustomPhotoUrl(null);
     }
     setActiveImage(defaultImageUrl);
+    setViewMode(is3DEnabled ? '3d' : 'gallery');
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   }
 
   const samples = galleryUrls.length > 0 ? galleryUrls : [defaultImageUrl];
+  const stageImage = customPhotoUrl || activeImage;
 
   return (
     <div className="flex flex-col">
@@ -104,18 +120,34 @@ export function ProductStage({
       >
         {/* Floating Mode Pills Top Left */}
         <div className="absolute left-4 top-4 z-20 flex items-center gap-1 rounded-pill bg-pure/90 p-1 shadow-soft backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => setViewMode('3d')}
-            className={cn(
-              'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
-              viewMode === '3d'
-                ? 'bg-ink text-paper'
-                : 'text-ink-secondary hover:text-ink',
-            )}
-          >
-            3D Object
-          </button>
+          {is3DEnabled ? (
+            <button
+              type="button"
+              onClick={() => setViewMode('3d')}
+              className={cn(
+                'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
+                viewMode === '3d'
+                  ? 'bg-ink text-paper'
+                  : 'text-ink-secondary hover:text-ink',
+              )}
+            >
+              3D Object
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setViewMode('gallery')}
+              className={cn(
+                'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
+                viewMode === 'gallery'
+                  ? 'bg-ink text-paper'
+                  : 'text-ink-secondary hover:text-ink',
+              )}
+            >
+              Photos
+            </button>
+          )}
+
           {allowRoomView ? (
             <button
               type="button"
@@ -130,6 +162,7 @@ export function ProductStage({
               In Room
             </button>
           ) : null}
+
           <button
             type="button"
             onClick={() => setViewMode('artwork')}
@@ -144,8 +177,8 @@ export function ProductStage({
           </button>
         </div>
 
-        {/* Floating Rotation Pill Top Right */}
-        {viewMode === '3d' ? (
+        {/* Floating Rotation Pill Top Right (3D Mode Only) */}
+        {is3DEnabled && viewMode === '3d' ? (
           <button
             type="button"
             onClick={() => setAutoRotate((prev) => !prev)}
@@ -160,11 +193,11 @@ export function ProductStage({
           </button>
         ) : null}
 
-        {viewMode === '3d' ? (
+        {is3DEnabled && viewMode === '3d' ? (
           <>
             <Product3DCanvas
               modelType={modelType}
-              imageUrl={activeImage}
+              imageUrl={stageImage}
               selectedFinish={selectedFinish}
               autoRotate={autoRotate}
               className="h-full w-full"
@@ -180,9 +213,32 @@ export function ProductStage({
           </>
         ) : null}
 
+        {viewMode === 'gallery' ? (
+          <div className="relative h-full w-full p-card">
+            <div className="relative h-full w-full">
+              <Image
+                src={activeImage}
+                alt={title}
+                fill
+                unoptimized
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-contain"
+              />
+            </div>
+            <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-ink-muted">
+              <span>Studio Product Gallery</span>
+              {selectedFinish ? (
+                <span className="rounded-pill bg-pure/90 px-3 py-1 text-xs font-medium text-ink shadow-soft backdrop-blur-sm">
+                  {selectedFinish}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
         {viewMode === 'room' && allowRoomView ? (
           <ViewInRoomPreview
-            imageUrl={activeImage}
+            imageUrl={stageImage}
             title={title}
             selectedFinish={selectedFinish}
           />
@@ -192,7 +248,7 @@ export function ProductStage({
           <div className="relative h-full w-full p-card">
             <div className="relative h-full w-full">
               <Image
-                src={activeImage}
+                src={stageImage}
                 alt={title}
                 fill
                 unoptimized={Boolean(customPhotoUrl)}
@@ -200,6 +256,13 @@ export function ProductStage({
                 className="object-contain"
               />
             </div>
+            {customPhotoUrl ? (
+              <div className="pointer-events-none absolute bottom-4 right-4">
+                <span className="rounded-pill bg-ink px-3 py-1 text-xs font-medium text-paper">
+                  Previewing your photo (2D)
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -207,27 +270,33 @@ export function ProductStage({
       {/* Controls Strip Below Plinth */}
       <div className="mt-4 flex flex-col items-start gap-3.5">
         <div className="flex items-center gap-2.5">
-          <span className="text-xs text-ink-muted">Sample print:</span>
+          <span className="text-xs text-ink-muted">
+            {is3DEnabled ? 'Sample print:' : 'Product views:'}
+          </span>
           <div className="flex items-center gap-2">
             {samples.map((url, idx) => (
               <button
                 key={`${url}-${idx}`}
                 type="button"
                 onClick={() => {
-                  setCustomPhotoUrl(null);
+                  if (!is3DEnabled) {
+                    setViewMode('gallery');
+                  } else if (customPhotoUrl) {
+                    setCustomPhotoUrl(null);
+                  }
                   setActiveImage(url);
                 }}
-                aria-label={`Select studio placeholder image ${idx + 1}`}
+                aria-label={`Select studio image ${idx + 1}`}
                 className={cn(
                   'relative h-9 w-9 overflow-hidden rounded-pill transition-all',
-                  activeImage === url && !customPhotoUrl
+                  activeImage === url && (viewMode === 'gallery' || !customPhotoUrl)
                     ? 'ring-2 ring-ink ring-offset-2 ring-offset-paper'
                     : 'opacity-55 hover:opacity-100',
                 )}
               >
                 <Image
                   src={url}
-                  alt={`Studio sample ${idx + 1}`}
+                  alt={`Studio view ${idx + 1}`}
                   fill
                   sizes="40px"
                   className="object-cover"
