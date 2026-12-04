@@ -2,10 +2,14 @@
 
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
-import { GitBranch, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import type { Product, ProductInput } from '@/lib/data/types';
-import { CATEGORY_LABELS, collectProductTypes } from '@/lib/theme/tokens';
-import { cn } from '@/lib/utils/cn';
+import {
+  CATEGORY_LABELS,
+  collectProductTypes,
+  collectSubtypesForType,
+  formatVariantCount,
+} from '@/lib/theme/tokens';
 import { formatCurrency } from '@/lib/utils/format';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -31,8 +35,8 @@ interface ProductsTabProps {
 }
 
 /**
- * Product catalog CRUD list for searching, filtering by segregated Product Type,
- * managing 3D visibility, and linking parent/variant relationships.
+ * Product catalog CRUD list for searching, filtering by Product Type & Sub-type,
+ * reviewing 3D status & variants, and editing catalog items.
  */
 export function ProductsTab({
   products,
@@ -43,39 +47,27 @@ export function ProductsTab({
 }: ProductsTabProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [draftOverride, setDraftOverride] =
-    useState<Partial<ProductInput> | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [subtypeFilter, setSubtypeFilter] = useState<string>('all');
 
   const productTypes = useMemo(
     () => collectProductTypes(products, false),
     [products],
   );
 
-  const { productById, childCountByParentId } = useMemo(() => {
-    const byId = new Map<string, Product>();
-    const childCounts = new Map<string, number>();
+  const availableSubtypes = useMemo(
+    () => collectSubtypesForType(products, typeFilter, false),
+    [products, typeFilter],
+  );
 
-    for (const p of products) {
-      byId.set(p.id, p);
-      if (p.parent_product_id) {
-        childCounts.set(
-          p.parent_product_id,
-          (childCounts.get(p.parent_product_id) ?? 0) + 1,
-        );
-      }
-    }
-
-    return { productById: byId, childCountByParentId: childCounts };
-  }, [products]);
-
-  const orderedVisibleProducts = useMemo(() => {
+  const visibleProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const targetType = typeFilter.trim().toLowerCase();
+    const targetSubtype = subtypeFilter.trim().toLowerCase();
 
-    const filtered = products.filter((product) => {
+    return products.filter((product) => {
       if (
         typeFilter !== 'all' &&
         product.product_type.toLowerCase() !== targetType
@@ -83,85 +75,55 @@ export function ProductsTab({
         return false;
       }
 
+      if (
+        subtypeFilter !== 'all' &&
+        (!product.has_subtype ||
+          product.product_subtype.toLowerCase() !== targetSubtype)
+      ) {
+        return false;
+      }
+
       if (!query) return true;
 
+      const variantNames = product.variants.map((v) => v.name).join(' ');
       return (
         product.title.toLowerCase().includes(query) ||
         product.subtitle.toLowerCase().includes(query) ||
         product.product_type.toLowerCase().includes(query) ||
-        product.variant_label.toLowerCase().includes(query) ||
+        product.product_subtype.toLowerCase().includes(query) ||
+        product.variant_type.toLowerCase().includes(query) ||
+        variantNames.toLowerCase().includes(query) ||
         CATEGORY_LABELS[product.category].toLowerCase().includes(query) ||
         product.material_spec.toLowerCase().includes(query) ||
         product.dimensions.toLowerCase().includes(query) ||
         product.finishes.join(' ').toLowerCase().includes(query)
       );
     });
+  }, [products, searchQuery, typeFilter, subtypeFilter]);
 
-    const filteredIds = new Set(filtered.map((p) => p.id));
-    const groupedChildren = new Map<string, Product[]>();
-    const ordered: Array<{ product: Product; indented: boolean }> = [];
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    typeFilter !== 'all' ||
+    subtypeFilter !== 'all';
 
-    for (const item of filtered) {
-      if (item.parent_product_id && filteredIds.has(item.parent_product_id)) {
-        const list = groupedChildren.get(item.parent_product_id) ?? [];
-        list.push(item);
-        groupedChildren.set(item.parent_product_id, list);
-      }
-    }
-
-    for (const item of filtered) {
-      if (item.parent_product_id && filteredIds.has(item.parent_product_id)) {
-        continue;
-      }
-      ordered.push({ product: item, indented: false });
-      const children = groupedChildren.get(item.id);
-      if (children) {
-        for (const child of children) {
-          ordered.push({ product: child, indented: true });
-        }
-      }
-    }
-
-    return ordered;
-  }, [products, searchQuery, typeFilter]);
-
-  const hasActiveFilters = searchQuery.trim().length > 0 || typeFilter !== 'all';
+  function handleTypeFilterChange(nextType: string) {
+    setTypeFilter(nextType);
+    setSubtypeFilter('all');
+  }
 
   function resetFilters() {
     setSearchQuery('');
     setTypeFilter('all');
+    setSubtypeFilter('all');
   }
 
   function openNew() {
     setEditingProduct(null);
-    setDraftOverride(null);
-    setDialogOpen(true);
-  }
-
-  function openNewVariant(parent: Product) {
-    setEditingProduct(null);
-    setDraftOverride({
-      title: '',
-      subtitle: parent.subtitle,
-      category: parent.category,
-      product_type: parent.product_type,
-      model_type: parent.model_type,
-      is_3d_enabled: false,
-      parent_product_id: parent.id,
-      variant_label: '',
-      show_in_catalog: false,
-      starting_price_inr: parent.starting_price_inr,
-      dimensions: parent.dimensions,
-      material_spec: parent.material_spec,
-      image_url: parent.image_url,
-      gallery_urls: parent.gallery_urls,
-    });
     setDialogOpen(true);
   }
 
   function openEdit(product: Product) {
     setEditingProduct(product);
-    setDraftOverride(null);
     setDialogOpen(true);
   }
 
@@ -170,11 +132,11 @@ export function ProductsTab({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h3 className="font-display text-lg font-semibold text-ink">
-            Inventory &amp; Product Variants
+            Inventory &amp; Product Catalog
           </h3>
           <p className="text-sm text-ink-secondary">
-            Organize products by type, control 3D previews, or add linked
-            variants under a parent product.
+            Organize items by Type and Sub-type, configure 3D previews, and
+            manage color or size variants.
           </p>
         </div>
 
@@ -184,9 +146,9 @@ export function ProductsTab({
         </Button>
       </div>
 
-      {/* Search & Segregated Product Type Filter Strip */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full md:w-64">
+      {/* Search, Product Type & Sub-type Filter Strip */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative w-full lg:w-64">
           <Search className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
           <input
             type="text"
@@ -208,15 +170,15 @@ export function ProductsTab({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-3 md:justify-end">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
           {hasActiveFilters ? (
             <span className="text-xs text-ink-muted">
-              Showing {orderedVisibleProducts.length} of {products.length}
+              Showing {visibleProducts.length} of {products.length}
             </span>
           ) : null}
 
-          <div className="w-52">
-            <Select value={typeFilter} onValueChange={setTypeFilter}>
+          <div className="w-48">
+            <Select value={typeFilter} onValueChange={handleTypeFilterChange}>
               <SelectTrigger
                 aria-label="Filter by product type"
                 className="h-9 rounded-pill px-3.5 text-xs"
@@ -233,15 +195,36 @@ export function ProductsTab({
               </SelectContent>
             </Select>
           </div>
+
+          {availableSubtypes.length > 0 ? (
+            <div className="w-48">
+              <Select value={subtypeFilter} onValueChange={setSubtypeFilter}>
+                <SelectTrigger
+                  aria-label="Filter by sub-type"
+                  className="h-9 rounded-pill px-3.5 text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Sub-types</SelectItem>
+                  {availableSubtypes.map((sub) => (
+                    <SelectItem key={sub} value={sub}>
+                      {sub}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
         </div>
       </div>
 
-      {orderedVisibleProducts.length === 0 ? (
+      {visibleProducts.length === 0 ? (
         <div className="space-y-3 rounded-subtle border border-hairline bg-pure p-card text-center text-sm text-ink-secondary">
           <p>
             {products.length === 0
               ? 'No products in your studio catalog yet.'
-              : 'No products match the current search or type filter.'}
+              : 'No products match the current search or filters.'}
           </p>
           {hasActiveFilters ? (
             <Button
@@ -256,148 +239,118 @@ export function ProductsTab({
         </div>
       ) : (
         <div className="divide-y divide-hairline rounded-subtle border border-hairline bg-pure">
-          {orderedVisibleProducts.map(({ product, indented }) => {
-            const parent = product.parent_product_id
-              ? productById.get(product.parent_product_id)
-              : null;
-            const childCount = childCountByParentId.get(product.id) ?? 0;
-
-            return (
-              <div
-                key={product.id}
-                className={cn(
-                  'flex flex-col justify-between gap-4 p-card-sm md:flex-row md:items-center',
-                  indented && 'bg-surface/40 md:pl-10',
-                )}
-              >
-                <div className="flex items-start gap-4">
-                  <div className="relative h-20 w-16 shrink-0 overflow-hidden bg-surface">
-                    <Image
-                      src={product.image_url}
-                      alt={product.title}
-                      fill
-                      sizes="72px"
-                      className="object-cover"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {indented ? (
-                        <GitBranch
-                          className="h-3.5 w-3.5 shrink-0 text-ink-muted"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                      <h4 className="font-display text-base font-semibold leading-snug text-ink md:text-lg">
-                        {product.title}
-                      </h4>
-                      <Badge variant="default">{product.product_type}</Badge>
-                      <Badge variant={product.is_3d_enabled ? 'accent' : 'muted'}>
-                        {product.is_3d_enabled ? '3D On' : '2D Gallery'}
-                      </Badge>
-                      {parent ? (
-                        <Badge variant="muted">
-                          Variant of {parent.title}
-                        </Badge>
-                      ) : null}
-                      {product.parent_product_id && !product.show_in_catalog ? (
-                        <Badge variant="muted">Inside parent only</Badge>
-                      ) : null}
-                      {childCount > 0 ? (
-                        <Badge variant="success">
-                          {childCount} {childCount === 1 ? 'variant' : 'variants'}
-                        </Badge>
-                      ) : null}
-                      {product.is_featured ? (
-                        <Badge variant="success">Featured</Badge>
-                      ) : null}
-                    </div>
-                    <p className="mt-1 text-xs text-ink-secondary">
-                      {CATEGORY_LABELS[product.category]} · Starting at{' '}
-                      <span className="font-medium text-ink">
-                        {formatCurrency(product.starting_price_inr, 'INR')}
-                      </span>
-                      {product.variant_label
-                        ? ` · Label: ${product.variant_label}`
-                        : ''}
-                    </p>
-                    <p className="mt-1 text-xs text-ink-muted">
-                      {product.dimensions}
-                    </p>
-                  </div>
+          {visibleProducts.map((product) => (
+            <div
+              key={product.id}
+              className="flex flex-col justify-between gap-4 p-card-sm md:flex-row md:items-center"
+            >
+              <div className="flex items-start gap-4">
+                <div className="relative h-20 w-16 shrink-0 overflow-hidden bg-surface">
+                  <Image
+                    src={product.image_url}
+                    alt={product.title}
+                    fill
+                    sizes="72px"
+                    className="object-cover"
+                  />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 border-t border-hairline pt-3 md:border-t-0 md:pt-0">
-                  <label className="flex items-center gap-2 text-xs text-ink-secondary">
-                    <Switch
-                      checked={product.is_published}
-                      onCheckedChange={(checked) =>
-                        onToggleField(product.id, { is_published: checked })
-                      }
-                    />
-                    {product.is_published ? 'Live' : 'Hidden'}
-                  </label>
-
-                  {!product.parent_product_id ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openNewVariant(product)}
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Variant
-                    </Button>
-                  ) : null}
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openEdit(product)}
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit
-                  </Button>
-
-                  {confirmDeleteId === product.id ? (
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        type="button"
-                        variant="danger"
-                        size="sm"
-                        onClick={async () => {
-                          await onDeleteProduct(product.id);
-                          setConfirmDeleteId(null);
-                        }}
-                      >
-                        Confirm
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setConfirmDeleteId(null)}
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setConfirmDeleteId(product.id)}
-                      aria-label={`Delete ${product.title}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5 text-studio-danger" />
-                    </Button>
-                  )}
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="font-display text-base font-semibold leading-snug text-ink md:text-lg">
+                      {product.title}
+                    </h4>
+                    <Badge variant="default">{product.product_type}</Badge>
+                    {product.has_subtype && product.product_subtype ? (
+                      <Badge variant="muted">{product.product_subtype}</Badge>
+                    ) : null}
+                    <Badge variant={product.is_3d_enabled ? 'accent' : 'muted'}>
+                      {product.is_3d_enabled ? '3D On' : '2D Gallery'}
+                    </Badge>
+                    {product.has_variants && product.variants.length > 0 ? (
+                      <Badge variant="success">
+                        {formatVariantCount(
+                          product.variants.length,
+                          product.variant_type,
+                        )}
+                      </Badge>
+                    ) : null}
+                    {product.is_featured ? (
+                      <Badge variant="success">Featured</Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs text-ink-secondary">
+                    {CATEGORY_LABELS[product.category]} · Starting at{' '}
+                    <span className="font-medium text-ink">
+                      {formatCurrency(product.starting_price_inr, 'INR')}
+                    </span>
+                    {product.has_variants && product.variants.length > 0
+                      ? ` · ${product.variants.map((v) => v.name).join(', ')}`
+                      : ''}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">
+                    {product.dimensions}
+                  </p>
                 </div>
               </div>
-            );
-          })}
+
+              <div className="flex flex-wrap items-center gap-4 border-t border-hairline pt-3 md:border-t-0 md:pt-0">
+                <label className="flex items-center gap-2 text-xs text-ink-secondary">
+                  <Switch
+                    checked={product.is_published}
+                    onCheckedChange={(checked) =>
+                      onToggleField(product.id, { is_published: checked })
+                    }
+                  />
+                  {product.is_published ? 'Live' : 'Hidden'}
+                </label>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => openEdit(product)}
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Button>
+
+                {confirmDeleteId === product.id ? (
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={async () => {
+                        await onDeleteProduct(product.id);
+                        setConfirmDeleteId(null);
+                      }}
+                    >
+                      Confirm
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmDeleteId(null)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setConfirmDeleteId(product.id)}
+                    aria-label={`Delete ${product.title}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-studio-danger" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
@@ -405,7 +358,6 @@ export function ProductsTab({
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         editingProduct={editingProduct}
-        initialDraft={draftOverride}
         allProducts={products}
         onSave={onSaveProduct}
         onUploadImage={onUploadImage}

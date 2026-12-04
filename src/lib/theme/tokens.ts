@@ -33,6 +33,32 @@ export const DEFAULT_PRODUCT_TYPES: readonly string[] = [
   'Acrylic Keychains',
 ];
 
+export const DEFAULT_SUBTYPES_BY_TYPE: Record<string, readonly string[]> = {
+  mugs: [
+    'Classic White',
+    'Heart Handle',
+    'Two-Tone',
+    'Gold Handle',
+    'Black Patch',
+    'Frosted',
+  ],
+  'framed prints': ['Box Frame', 'Floating Frame', 'Matte Border'],
+  'textured canvas': ['Gallery Wrapped', 'Floating Framed'],
+  'mason jars': ['Frosted Glass', 'Clear Glass'],
+  'flasks & bottles': ['Double-Wall Insulated', 'Sports Sipper'],
+  'tote bags': ['Heavyweight Canvas', 'Gusset Carry'],
+  't-shirts': ['Boxy Oversized', 'Classic Crew'],
+  'acrylic keychains': ['Rectangular Cast', 'Custom Die-Cut'],
+};
+
+export const DEFAULT_VARIANT_TYPES: readonly string[] = [
+  'Color',
+  'Finish',
+  'Size',
+  'Capacity',
+  'Rim & Handle Color',
+];
+
 /**
  * Infers a clean segregated product type label for legacy records
  * that predate custom product_type classification.
@@ -109,6 +135,90 @@ export function collectProductTypes(
   );
   customTypes.sort((a, b) => a.localeCompare(b));
   return [...orderedPresets, ...customTypes];
+}
+
+/**
+ * Collects unique sub-types for a specific Product Type (or across all products),
+ * preserving preset ordering when `includePresets` is true.
+ */
+export function collectSubtypesForType(
+  products: Array<{
+    product_type?: string | null;
+    has_subtype?: boolean;
+    product_subtype?: string | null;
+    model_type: ModelType;
+    slug?: string;
+    title?: string;
+  }>,
+  productType: string,
+  includePresets = false,
+): string[] {
+  const normalizedTarget = productType.trim().toLowerCase();
+  const presets =
+    normalizedTarget && normalizedTarget !== 'all'
+      ? (DEFAULT_SUBTYPES_BY_TYPE[normalizedTarget] ?? [])
+      : [];
+
+  const seen = new Map<string, string>();
+  if (includePresets) {
+    for (const preset of presets) {
+      seen.set(preset.toLowerCase(), preset);
+    }
+  }
+
+  const customSubtypes: string[] = [];
+  for (const product of products) {
+    if (!product.has_subtype) continue;
+    const rawSub = (product.product_subtype ?? '').trim();
+    if (!rawSub) continue;
+
+    if (normalizedTarget && normalizedTarget !== 'all') {
+      const pType = (
+        (product.product_type ?? '').trim() || inferDefaultProductType(product)
+      ).toLowerCase();
+      if (pType !== normalizedTarget) continue;
+    }
+
+    const key = rawSub.toLowerCase();
+    if (!seen.has(key)) {
+      seen.set(key, rawSub);
+      const isPreset = presets.some((p) => p.toLowerCase() === key);
+      if (!isPreset) {
+        customSubtypes.push(rawSub);
+      }
+    }
+  }
+
+  const orderedPresets = presets.filter((p) => seen.has(p.toLowerCase()));
+  customSubtypes.sort((a, b) => a.localeCompare(b));
+  return [...orderedPresets, ...customSubtypes];
+}
+
+/**
+ * Formats a concise human-readable variant summary (e.g. "5 Colors", "3 Sizes").
+ */
+export function formatVariantCount(
+  count: number,
+  variantType?: string | null,
+): string {
+  const rawType = (variantType ?? '').trim();
+  if (!rawType) {
+    return `${count} ${count === 1 ? 'Option' : 'Options'}`;
+  }
+  if (count === 1) {
+    return `1 ${rawType}`;
+  }
+  const lower = rawType.toLowerCase();
+  if (lower.endsWith('s')) {
+    return `${count} ${rawType}`;
+  }
+  if (lower.endsWith('y') && !/[aeiou]y$/i.test(lower)) {
+    return `${count} ${rawType.slice(0, -1)}ies`;
+  }
+  if (lower.endsWith('ch') || lower.endsWith('sh') || lower.endsWith('x')) {
+    return `${count} ${rawType}es`;
+  }
+  return `${count} ${rawType}s`;
 }
 
 export const ORIENTATION_LABELS: Record<ProductOrientation, string> = {

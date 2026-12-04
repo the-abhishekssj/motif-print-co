@@ -1,8 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import Image from 'next/image';
-import { Upload } from 'lucide-react';
+import { Plus, Trash2, Upload } from 'lucide-react';
 import type {
   ModelType,
   Product,
@@ -10,10 +17,13 @@ import type {
   ProductInput,
   ProductOrientation,
   ProductTone,
+  ProductVariant,
 } from '@/lib/data/types';
 import {
   CATEGORY_LABELS,
   collectProductTypes,
+  collectSubtypesForType,
+  DEFAULT_VARIANT_TYPES,
   MODEL_TYPE_LABELS,
   ORIENTATION_LABELS,
   TONE_LABELS,
@@ -40,11 +50,12 @@ interface ProductEditorDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingProduct: Product | null;
-  initialDraft?: Partial<ProductInput> | null;
   allProducts: Product[];
   onSave: (input: ProductInput, existingId?: string) => Promise<Product>;
   onUploadImage: (file: File) => Promise<string>;
 }
+
+const CUSTOM_OPTION_VALUE = '__custom__';
 
 const DEFAULT_FORM: ProductInput = {
   title: '',
@@ -52,11 +63,13 @@ const DEFAULT_FORM: ProductInput = {
   description: '',
   category: 'drinkware',
   product_type: 'Mugs',
+  has_subtype: false,
+  product_subtype: '',
   model_type: 'mug',
   is_3d_enabled: true,
-  parent_product_id: null,
-  variant_label: '',
-  show_in_catalog: true,
+  has_variants: false,
+  variant_type: 'Color',
+  variants: [],
   starting_price_inr: 699,
   dimensions: '',
   material_spec: '',
@@ -72,7 +85,12 @@ const DEFAULT_FORM: ProductInput = {
   is_published: true,
 };
 
-const CUSTOM_TYPE_VALUE = '__custom__';
+function makeVariantId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `var-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `var-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function inferCategoryFromProductType(typeLabel: string): ProductCategory | null {
   const normalized = typeLabel.toLowerCase();
@@ -86,28 +104,39 @@ function inferCategoryFromProductType(typeLabel: string): ProductCategory | null
   ) {
     return 'drinkware';
   }
-  if (normalized.includes('frame') || normalized.includes('canvas') || normalized.includes('print')) {
+  if (
+    normalized.includes('frame') ||
+    normalized.includes('canvas') ||
+    normalized.includes('print')
+  ) {
     return 'prints-frames';
   }
-  if (normalized.includes('tote') || normalized.includes('shirt') || normalized.includes('tee')) {
+  if (
+    normalized.includes('tote') ||
+    normalized.includes('shirt') ||
+    normalized.includes('tee')
+  ) {
     return 'apparel-carry';
   }
-  if (normalized.includes('keychain') || normalized.includes('acrylic') || normalized.includes('stone')) {
+  if (
+    normalized.includes('keychain') ||
+    normalized.includes('acrylic') ||
+    normalized.includes('stone')
+  ) {
     return 'desk-objects';
   }
   return null;
 }
 
 /**
- * Designer-friendly CMS modal for creating or editing catalog products,
- * assigning custom product type segregations, toggling 3D vs 2D gallery previews,
- * and linking variants to parent products.
+ * Designer-friendly CMS modal supporting 3-level catalog creation inside each product:
+ * Product Type -> optional Sub-type toggle -> Show in 3D boolean -> optional Variants toggle
+ * (e.g., Mugs -> Heart Handle -> Colors with optional photos and per-variant pricing).
  */
 export function ProductEditorDialog({
   open,
   onOpenChange,
   editingProduct,
-  initialDraft,
   allProducts,
   onSave,
   onUploadImage,
@@ -116,32 +145,41 @@ export function ProductEditorDialog({
   const [finishesText, setFinishesText] = useState('');
   const [galleryText, setGalleryText] = useState('');
   const [customTypeMode, setCustomTypeMode] = useState(false);
+  const [customSubtypeMode, setCustomSubtypeMode] = useState(false);
+  const [customVariantTypeMode, setCustomVariantTypeMode] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingVariantId, setUploadingVariantId] = useState<string | null>(
+    null,
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const variantFileInputRef = useRef<HTMLInputElement>(null);
+  const pendingVariantIdRef = useRef<string | null>(null);
 
   const availableProductTypes = useMemo(
     () => collectProductTypes(allProducts, true),
     [allProducts],
   );
 
-  const hasChildVariants = useMemo(
-    () =>
-      Boolean(
-        editingProduct &&
-          allProducts.some((p) => p.parent_product_id === editingProduct.id),
-      ),
-    [editingProduct, allProducts],
+  const availableSubtypes = useMemo(
+    () => collectSubtypesForType(allProducts, form.product_type || '', true),
+    [allProducts, form.product_type],
   );
 
-  const eligibleParents = useMemo(
-    () =>
-      allProducts.filter(
-        (p) => !p.parent_product_id && p.id !== editingProduct?.id,
-      ),
-    [allProducts, editingProduct],
-  );
+  const availableVariantTypes = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const preset of DEFAULT_VARIANT_TYPES) {
+      seen.set(preset.toLowerCase(), preset);
+    }
+    for (const product of allProducts) {
+      const vt = product.variant_type.trim();
+      if (vt && !seen.has(vt.toLowerCase())) {
+        seen.set(vt.toLowerCase(), vt);
+      }
+    }
+    return Array.from(seen.values());
+  }, [allProducts]);
 
   useEffect(() => {
     if (editingProduct) {
@@ -152,11 +190,13 @@ export function ProductEditorDialog({
         description: editingProduct.description,
         category: editingProduct.category,
         product_type: editingProduct.product_type,
+        has_subtype: editingProduct.has_subtype,
+        product_subtype: editingProduct.product_subtype,
         model_type: editingProduct.model_type,
         is_3d_enabled: editingProduct.is_3d_enabled,
-        parent_product_id: editingProduct.parent_product_id,
-        variant_label: editingProduct.variant_label,
-        show_in_catalog: editingProduct.show_in_catalog,
+        has_variants: editingProduct.has_variants,
+        variant_type: editingProduct.variant_type || 'Color',
+        variants: editingProduct.variants.map((v) => ({ ...v })),
         starting_price_inr: editingProduct.starting_price_inr,
         dimensions: editingProduct.dimensions,
         material_spec: editingProduct.material_spec,
@@ -170,19 +210,16 @@ export function ProductEditorDialog({
       });
       setFinishesText(editingProduct.finishes.join(', '));
       setGalleryText(editingProduct.gallery_urls.join('\n'));
-      setCustomTypeMode(false);
     } else {
-      const merged: ProductInput = {
-        ...DEFAULT_FORM,
-        ...initialDraft,
-      };
-      setForm(merged);
-      setFinishesText((merged.finishes ?? DEFAULT_FORM.finishes).join(', '));
-      setGalleryText((merged.gallery_urls ?? DEFAULT_FORM.gallery_urls).join('\n'));
-      setCustomTypeMode(false);
+      setForm(DEFAULT_FORM);
+      setFinishesText(DEFAULT_FORM.finishes.join(', '));
+      setGalleryText(DEFAULT_FORM.gallery_urls.join('\n'));
     }
+    setCustomTypeMode(false);
+    setCustomSubtypeMode(false);
+    setCustomVariantTypeMode(false);
     setError(null);
-  }, [editingProduct, initialDraft, open]);
+  }, [editingProduct, open]);
 
   async function handleFileUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -203,44 +240,132 @@ export function ProductEditorDialog({
     }
   }
 
+  async function handleVariantFileUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    const targetVariantId = pendingVariantIdRef.current;
+    if (!file || !targetVariantId) return;
+    setUploadingVariantId(targetVariantId);
+    setError(null);
+    try {
+      const url = await onUploadImage(file);
+      updateVariantRow(targetVariantId, { image_url: url });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Variant upload failed.');
+    } finally {
+      setUploadingVariantId(null);
+      pendingVariantIdRef.current = null;
+      if (variantFileInputRef.current) variantFileInputRef.current.value = '';
+    }
+  }
+
   function handleProductTypeSelect(value: string) {
-    if (value === CUSTOM_TYPE_VALUE) {
+    if (value === CUSTOM_OPTION_VALUE) {
       setCustomTypeMode(true);
       setForm((prev) => ({ ...prev, product_type: '' }));
       return;
     }
     setCustomTypeMode(false);
     const suggestedCategory = inferCategoryFromProductType(value);
+    const nextSubtypes = collectSubtypesForType(allProducts, value, true);
     setForm((prev) => ({
       ...prev,
       product_type: value,
-      ...(suggestedCategory && !editingProduct ? { category: suggestedCategory } : {}),
+      product_subtype: prev.has_subtype ? nextSubtypes[0] || '' : '',
+      ...(suggestedCategory && !editingProduct
+        ? { category: suggestedCategory }
+        : {}),
     }));
+    setCustomSubtypeMode(nextSubtypes.length === 0);
   }
 
-  function handleToggleIsVariant(checked: boolean) {
-    if (!checked) {
+  function handleToggleSubtype(enabled: boolean) {
+    if (!enabled) {
+      setCustomSubtypeMode(false);
       setForm((prev) => ({
         ...prev,
-        parent_product_id: null,
-        show_in_catalog: true,
+        has_subtype: false,
+        product_subtype: '',
       }));
       return;
     }
 
-    const matchingParent =
-      eligibleParents.find(
-        (p) =>
-          p.product_type.toLowerCase() ===
-          (form.product_type ?? '').toLowerCase(),
-      ) ||
-      eligibleParents.find((p) => p.category === form.category) ||
-      eligibleParents[0];
-
+    const existingOrPreset =
+      form.product_subtype?.trim() || availableSubtypes[0] || '';
+    setCustomSubtypeMode(availableSubtypes.length === 0);
     setForm((prev) => ({
       ...prev,
-      parent_product_id: matchingParent ? matchingParent.id : null,
-      show_in_catalog: editingProduct ? prev.show_in_catalog : false,
+      has_subtype: true,
+      product_subtype: existingOrPreset,
+    }));
+  }
+
+  function handleSubtypeSelect(value: string) {
+    if (value === CUSTOM_OPTION_VALUE) {
+      setCustomSubtypeMode(true);
+      setForm((prev) => ({ ...prev, product_subtype: '' }));
+      return;
+    }
+    setCustomSubtypeMode(false);
+    setForm((prev) => ({ ...prev, product_subtype: value }));
+  }
+
+  function handleToggleVariants(enabled: boolean) {
+    if (!enabled) {
+      setCustomVariantTypeMode(false);
+      setForm((prev) => ({ ...prev, has_variants: false }));
+      return;
+    }
+
+    setForm((prev) => {
+      const currentList = prev.variants ?? [];
+      return {
+        ...prev,
+        has_variants: true,
+        variant_type: (prev.variant_type ?? '').trim() || 'Color',
+        variants:
+          currentList.length > 0
+            ? currentList
+            : [{ id: makeVariantId(), name: '', image_url: '', price_inr: null }],
+      };
+    });
+  }
+
+  function handleVariantTypeSelect(value: string) {
+    if (value === CUSTOM_OPTION_VALUE) {
+      setCustomVariantTypeMode(true);
+      setForm((prev) => ({ ...prev, variant_type: '' }));
+      return;
+    }
+    setCustomVariantTypeMode(false);
+    setForm((prev) => ({ ...prev, variant_type: value }));
+  }
+
+  function addVariantRow() {
+    setForm((prev) => ({
+      ...prev,
+      variants: [
+        ...(prev.variants ?? []),
+        { id: makeVariantId(), name: '', image_url: '', price_inr: null },
+      ],
+    }));
+  }
+
+  function updateVariantRow(
+    variantId: string,
+    patch: Partial<ProductVariant>,
+  ) {
+    setForm((prev) => ({
+      ...prev,
+      variants: (prev.variants ?? []).map((item) =>
+        item.id === variantId ? { ...item, ...patch } : item,
+      ),
+    }));
+  }
+
+  function removeVariantRow(variantId: string) {
+    setForm((prev) => ({
+      ...prev,
+      variants: (prev.variants ?? []).filter((item) => item.id !== variantId),
     }));
   }
 
@@ -263,19 +388,47 @@ export function ProductEditorDialog({
         throw new Error('Please choose or enter a Product Type.');
       }
 
-      if (form.parent_product_id === '' || form.parent_product_id === editingProduct?.id) {
-        throw new Error('Please choose a valid parent product.');
+      const hasSubtype = Boolean(form.has_subtype);
+      const cleanSubtype = hasSubtype ? (form.product_subtype ?? '').trim() : '';
+      if (hasSubtype && !cleanSubtype) {
+        throw new Error('Please choose or enter a Sub-type name.');
+      }
+
+      const hasVariants = Boolean(form.has_variants);
+      const cleanVariantType = hasVariants
+        ? (form.variant_type ?? '').trim() || 'Color'
+        : '';
+      const cleanVariants: ProductVariant[] = hasVariants
+        ? (form.variants ?? [])
+            .map((v) => ({
+              id: v.id || makeVariantId(),
+              name: v.name.trim(),
+              ...(v.image_url?.trim() ? { image_url: v.image_url.trim() } : {}),
+              ...(v.price_inr !== null &&
+              v.price_inr !== undefined &&
+              Number.isFinite(Number(v.price_inr))
+                ? { price_inr: Math.max(0, Math.round(Number(v.price_inr))) }
+                : {}),
+            }))
+            .filter((v) => v.name.length > 0)
+        : [];
+
+      if (hasVariants && cleanVariants.length === 0) {
+        throw new Error(
+          'Please enter at least one variant option name (or turn off Variants).',
+        );
       }
 
       await onSave(
         {
           ...form,
           product_type: cleanType,
-          parent_product_id: form.parent_product_id || null,
-          variant_label: (form.variant_label ?? '').trim(),
+          has_subtype: hasSubtype,
+          product_subtype: cleanSubtype,
           is_3d_enabled: Boolean(form.is_3d_enabled),
-          show_in_catalog:
-            form.parent_product_id ? Boolean(form.show_in_catalog) : true,
+          has_variants: hasVariants,
+          variant_type: cleanVariantType,
+          variants: cleanVariants,
           finishes: parsedFinishes,
           gallery_urls:
             parsedGallery.length > 0 ? parsedGallery : [form.image_url],
@@ -290,11 +443,25 @@ export function ProductEditorDialog({
     }
   }
 
-  const isVariant = Boolean(form.parent_product_id);
   const typeInList = availableProductTypes.some(
     (t) => t.toLowerCase() === (form.product_type ?? '').trim().toLowerCase(),
   );
-  const showCustomInput = customTypeMode || !typeInList;
+  const showCustomTypeInput = customTypeMode || !typeInList;
+
+  const subtypeInList =
+    availableSubtypes.length > 0 &&
+    availableSubtypes.some(
+      (s) =>
+        s.toLowerCase() === (form.product_subtype ?? '').trim().toLowerCase(),
+    );
+  const showCustomSubtypeInput =
+    customSubtypeMode || availableSubtypes.length === 0 || !subtypeInList;
+
+  const variantTypeInList = availableVariantTypes.some(
+    (vt) => vt.toLowerCase() === (form.variant_type ?? '').trim().toLowerCase(),
+  );
+  const showCustomVariantTypeInput =
+    customVariantTypeMode || !variantTypeInList;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -304,19 +471,28 @@ export function ProductEditorDialog({
             {editingProduct ? 'Edit Product' : 'Add New Product'}
           </DialogTitle>
           <DialogDescription>
-            Assign a segregated Product Type, choose whether this item renders in
-            interactive 3D, or link it as a variant of a parent product.
+            Choose a Product Type, optionally turn on Sub-type and Variants (e.g.
+            Mugs → Heart Handle → Colors), and choose whether to render 3D.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Hidden shared uploader for variant rows */}
+          <input
+            ref={variantFileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleVariantFileUpload}
+            className="hidden"
+          />
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="prod-title">Product Name</Label>
               <Input
                 id="prod-title"
                 required
-                placeholder="Heart Handle Sublimation Mug"
+                placeholder="Heart Handle Ceramic Photo Mug"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
               />
@@ -337,7 +513,7 @@ export function ProductEditorDialog({
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <Label htmlFor="prod-type-select">Product Type</Label>
-                {showCustomInput ? (
+                {showCustomTypeInput ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -354,11 +530,11 @@ export function ProductEditorDialog({
                 ) : null}
               </div>
 
-              {showCustomInput ? (
+              {showCustomTypeInput ? (
                 <Input
                   id="prod-type-select"
                   required
-                  placeholder="e.g. Specialty Mugs, Photo Stones"
+                  placeholder="e.g., Photo Stones, Coasters"
                   value={form.product_type ?? ''}
                   onChange={(e) =>
                     setForm({ ...form, product_type: e.target.value })
@@ -378,7 +554,7 @@ export function ProductEditorDialog({
                         {typeLabel}
                       </SelectItem>
                     ))}
-                    <SelectItem value={CUSTOM_TYPE_VALUE}>
+                    <SelectItem value={CUSTOM_OPTION_VALUE}>
                       + Add custom product type...
                     </SelectItem>
                   </SelectContent>
@@ -408,7 +584,7 @@ export function ProductEditorDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="prod-price">Starting Price (INR)</Label>
+              <Label htmlFor="prod-price">Base Starting Price (INR)</Label>
               <Input
                 id="prod-price"
                 type="number"
@@ -425,7 +601,83 @@ export function ProductEditorDialog({
             </div>
           </div>
 
-          {/* 3D Display Configuration */}
+          {/* Toggle 1: Sub-type */}
+          <div className="space-y-4 rounded-subtle border border-hairline bg-surface/55 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold text-ink">
+                  Product Sub-type
+                </p>
+                <p className="mt-0.5 text-xs text-ink-secondary">
+                  Segregate styles under {form.product_type || 'this type'} (e.g.
+                  Heart Handle, Two-Tone, Gold Handle, Black Patch, Frosted).
+                </p>
+              </div>
+              <label className="flex items-center gap-2.5 text-xs font-medium text-ink">
+                <Switch
+                  checked={Boolean(form.has_subtype)}
+                  onCheckedChange={handleToggleSubtype}
+                />
+                Has sub-type
+              </label>
+            </div>
+
+            {form.has_subtype ? (
+              <div className="space-y-2 border-t border-hairline pt-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="prod-subtype-input">Sub-type Name</Label>
+                  {showCustomSubtypeInput && availableSubtypes.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomSubtypeMode(false);
+                        setForm((prev) => ({
+                          ...prev,
+                          product_subtype: availableSubtypes[0] || '',
+                        }));
+                      }}
+                      className="text-badge font-medium text-ink-secondary underline underline-offset-2 hover:text-ink"
+                    >
+                      Use preset
+                    </button>
+                  ) : null}
+                </div>
+
+                {showCustomSubtypeInput ? (
+                  <Input
+                    id="prod-subtype-input"
+                    required
+                    placeholder="e.g., Heart Handle, Black Patch, Frosted"
+                    value={form.product_subtype ?? ''}
+                    onChange={(e) =>
+                      setForm({ ...form, product_subtype: e.target.value })
+                    }
+                  />
+                ) : (
+                  <Select
+                    value={form.product_subtype || availableSubtypes[0]}
+                    onValueChange={handleSubtypeSelect}
+                  >
+                    <SelectTrigger id="prod-subtype-input">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableSubtypes.map((sub) => (
+                        <SelectItem key={sub} value={sub}>
+                          {sub}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value={CUSTOM_OPTION_VALUE}>
+                        + Add custom sub-type...
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Toggle 2: Interactive 3D Display */}
           <div className="space-y-4 rounded-subtle border border-hairline bg-surface/55 p-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -435,7 +687,7 @@ export function ProductEditorDialog({
                 <p className="mt-0.5 text-xs text-ink-secondary">
                   {form.is_3d_enabled
                     ? 'Customer photos wrap live onto the selected 3D model shape.'
-                    : '3D canvas disabled — shows crisp product photos and a 2D image preview.'}
+                    : '3D canvas off — visitors see Product Photos and a 2D "Try Your Own Photo" preview.'}
                 </p>
               </div>
               <label className="flex items-center gap-2.5 text-xs font-medium text-ink">
@@ -473,100 +725,190 @@ export function ProductEditorDialog({
             ) : null}
           </div>
 
-          {/* Parent / Variant Relationship */}
+          {/* Toggle 3: Variants (e.g. Color -> Red, Black, Pink) */}
           <div className="space-y-4 rounded-subtle border border-hairline bg-surface/55 p-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold text-ink">
-                  Product Variant Linking
+                  Product Variants
                 </p>
                 <p className="mt-0.5 text-xs text-ink-secondary">
-                  {hasChildVariants
-                    ? 'Other products link to this item as variants, so it remains a parent product.'
-                    : 'Link styles like Heart Handle, Gold Handle, Black Patch, or Frosted under one base item.'}
+                  Offer selectable options like Colors, Sizes, or Finishes with
+                  their own photo and optional price.
                 </p>
               </div>
               <label className="flex items-center gap-2.5 text-xs font-medium text-ink">
                 <Switch
-                  checked={isVariant}
-                  disabled={hasChildVariants || eligibleParents.length === 0}
-                  onCheckedChange={handleToggleIsVariant}
+                  checked={Boolean(form.has_variants)}
+                  onCheckedChange={handleToggleVariants}
                 />
-                Variant of another product
+                Comes in variants
               </label>
             </div>
 
-            {isVariant ? (
-              <div className="grid gap-4 border-t border-hairline pt-3 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Parent Product</Label>
-                  <Select
-                    value={form.parent_product_id || ''}
-                    onValueChange={(v) =>
-                      setForm({ ...form, parent_product_id: v })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Choose parent product..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {eligibleParents.map((parent) => (
-                        <SelectItem key={parent.id} value={parent.id}>
-                          {parent.title} ({parent.product_type})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+            {form.has_variants ? (
+              <div className="space-y-4 border-t border-hairline pt-3">
+                <div className="space-y-2 sm:max-w-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="prod-variant-type">Variation Type</Label>
+                    {showCustomVariantTypeInput ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCustomVariantTypeMode(false);
+                          setForm((prev) => ({
+                            ...prev,
+                            variant_type: availableVariantTypes[0] || 'Color',
+                          }));
+                        }}
+                        className="text-badge font-medium text-ink-secondary underline underline-offset-2 hover:text-ink"
+                      >
+                        Use preset
+                      </button>
+                    ) : null}
+                  </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="prod-variant-label">
-                    Variant Chip Label
-                  </Label>
-                  <Input
-                    id="prod-variant-label"
-                    placeholder="e.g., Heart Handle, Black Patch, Frosted"
-                    value={form.variant_label ?? ''}
-                    onChange={(e) =>
-                      setForm({ ...form, variant_label: e.target.value })
-                    }
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="flex items-center gap-2.5 text-xs text-ink-secondary">
-                    <Switch
-                      checked={Boolean(form.show_in_catalog)}
-                      onCheckedChange={(checked) =>
-                        setForm({ ...form, show_in_catalog: checked })
+                  {showCustomVariantTypeInput ? (
+                    <Input
+                      id="prod-variant-type"
+                      required
+                      placeholder="e.g., Color, Rim Color, Capacity"
+                      value={form.variant_type ?? ''}
+                      onChange={(e) =>
+                        setForm({ ...form, variant_type: e.target.value })
                       }
                     />
-                    <span>
-                      <strong className="font-medium text-ink">
-                        Also show separately in homepage catalog grid
-                      </strong>{' '}
-                      (turn off to keep this style tucked inside the parent product page)
-                    </span>
-                  </label>
+                  ) : (
+                    <Select
+                      value={form.variant_type || availableVariantTypes[0]}
+                      onValueChange={handleVariantTypeSelect}
+                    >
+                      <SelectTrigger id="prod-variant-type">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableVariantTypes.map((vt) => (
+                          <SelectItem key={vt} value={vt}>
+                            {vt}
+                          </SelectItem>
+                        ))}
+                        <SelectItem value={CUSTOM_OPTION_VALUE}>
+                          + Custom variation type...
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
                 </div>
-              </div>
-            ) : (
-              <div className="border-t border-hairline pt-3">
-                <div className="space-y-2">
-                  <Label htmlFor="prod-base-label">
-                    Style / Base Option Label (optional)
+
+                {/* Variant Option Rows */}
+                <div className="space-y-2.5">
+                  <Label>
+                    Available {form.variant_type || 'Variant'} Options
                   </Label>
-                  <Input
-                    id="prod-base-label"
-                    placeholder="e.g., Classic 360° White (shown if variants are linked)"
-                    value={form.variant_label ?? ''}
-                    onChange={(e) =>
-                      setForm({ ...form, variant_label: e.target.value })
-                    }
-                  />
+                  {(form.variants ?? []).map((variant, index) => (
+                    <div
+                      key={variant.id}
+                      className="rounded-subtle border border-hairline bg-pure p-3"
+                    >
+                      <div className="grid gap-3 sm:grid-cols-12 sm:items-center">
+                        <div className="flex items-center gap-2.5 sm:col-span-5">
+                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-subtle bg-surface">
+                            {variant.image_url ? (
+                              <Image
+                                src={variant.image_url}
+                                alt={variant.name || `Variant ${index + 1}`}
+                                fill
+                                unoptimized
+                                sizes="44px"
+                                className="object-cover"
+                              />
+                            ) : null}
+                          </div>
+                          <Input
+                            required
+                            placeholder={`Option ${index + 1} (e.g., Red)`}
+                            value={variant.name}
+                            onChange={(e) =>
+                              updateVariantRow(variant.id, {
+                                name: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+
+                        <div className="sm:col-span-3">
+                          <Input
+                            type="number"
+                            min={0}
+                            placeholder={`₹ Default (${form.starting_price_inr})`}
+                            aria-label={`${variant.name || `Option ${index + 1}`} price override`}
+                            value={
+                              variant.price_inr !== null &&
+                              variant.price_inr !== undefined
+                                ? variant.price_inr
+                                : ''
+                            }
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              updateVariantRow(variant.id, {
+                                price_inr:
+                                  raw === '' ? null : Number(raw) || 0,
+                              });
+                            }}
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-1.5 sm:col-span-4">
+                          <Input
+                            placeholder="Optional photo URL"
+                            aria-label={`${variant.name || `Option ${index + 1}`} image URL`}
+                            value={variant.image_url ?? ''}
+                            onChange={(e) =>
+                              updateVariantRow(variant.id, {
+                                image_url: e.target.value,
+                              })
+                            }
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={uploadingVariantId === variant.id}
+                            aria-label={`Upload photo for ${variant.name || `option ${index + 1}`}`}
+                            title="Upload option photo"
+                            onClick={() => {
+                              pendingVariantIdRef.current = variant.id;
+                              variantFileInputRef.current?.click();
+                            }}
+                          >
+                            <Upload className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Remove ${variant.name || `option ${index + 1}`}`}
+                            onClick={() => removeVariantRow(variant.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 text-studio-danger" />
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={addVariantRow}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add {form.variant_type || 'Variant'} Option
+                  </Button>
                 </div>
               </div>
-            )}
+            ) : null}
           </div>
 
           <div className="grid gap-4 rounded-subtle bg-surface p-4 sm:grid-cols-12 sm:items-center">
@@ -696,11 +1038,11 @@ export function ProductEditorDialog({
 
           <div className="space-y-2">
             <Label htmlFor="prod-finishes">
-              Color &amp; Finish Options (comma-separated)
+              Material / Surface Finish Tags (comma-separated, optional)
             </Label>
             <Input
               id="prod-finishes"
-              placeholder="Red Heart Handle, Black Heart Handle, Gold Finish, Matte White"
+              placeholder="Satin Matte Cream, Architectural Gloss White, Raw Brushed Brass"
               value={finishesText}
               onChange={(e) => setFinishesText(e.target.value)}
             />
@@ -758,7 +1100,10 @@ export function ProductEditorDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={saving || uploading}>
+              <Button
+                type="submit"
+                disabled={saving || uploading || Boolean(uploadingVariantId)}
+              >
                 {saving
                   ? 'Saving...'
                   : editingProduct

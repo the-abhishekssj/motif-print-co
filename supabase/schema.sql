@@ -11,11 +11,13 @@ create table if not exists public.products (
   description text not null default '',
   category text not null check (category in ('prints-frames', 'drinkware', 'apparel-carry', 'desk-objects')),
   product_type text not null default '',
+  has_subtype boolean not null default false,
+  product_subtype text not null default '',
   model_type text not null check (model_type in ('framed-print', 'mug', 'mason-jar', 'bottle', 'tote-bag', 't-shirt', 'keychain')),
   is_3d_enabled boolean not null default true,
-  parent_product_id uuid references public.products(id) on delete set null,
-  variant_label text not null default '',
-  show_in_catalog boolean not null default true,
+  has_variants boolean not null default false,
+  variant_type text not null default '',
+  variants jsonb not null default '[]'::jsonb,
   starting_price_inr integer not null default 0,
   dimensions text not null default '',
   material_spec text not null default '',
@@ -74,20 +76,29 @@ alter table public.studio_settings
 alter table public.studio_settings
   add column if not exists instagram_handle text not null default '@motifprint.co';
 
--- Idempotent product schema upgrades for segregated product types, 3D toggle, and variant linking
+-- Idempotent product schema upgrades for segregated product types, sub-types, 3D toggle, and variants
 alter table public.products
   add column if not exists product_type text not null default '';
 alter table public.products
+  add column if not exists has_subtype boolean not null default false;
+alter table public.products
+  add column if not exists product_subtype text not null default '';
+alter table public.products
   add column if not exists is_3d_enabled boolean not null default true;
 alter table public.products
-  add column if not exists parent_product_id uuid references public.products(id) on delete set null;
+  add column if not exists has_variants boolean not null default false;
 alter table public.products
-  add column if not exists variant_label text not null default '';
+  add column if not exists variant_type text not null default '';
 alter table public.products
-  add column if not exists show_in_catalog boolean not null default true;
+  add column if not exists variants jsonb not null default '[]'::jsonb;
 
-create index if not exists idx_products_parent_product_id on public.products(parent_product_id);
+drop index if exists idx_products_parent_product_id;
+alter table public.products drop column if exists parent_product_id;
+alter table public.products drop column if exists variant_label;
+alter table public.products drop column if exists show_in_catalog;
+
 create index if not exists idx_products_product_type on public.products(product_type);
+create index if not exists idx_products_subtype on public.products(product_subtype);
 
 update public.products
 set product_type = case
@@ -159,8 +170,8 @@ on conflict (id) do nothing;
 
 -- Starter Product Showcase Seed
 insert into public.products (
-  id, slug, title, subtitle, description, category, product_type, model_type,
-  is_3d_enabled, parent_product_id, variant_label, show_in_catalog, starting_price_inr,
+  id, slug, title, subtitle, description, category, product_type, has_subtype, product_subtype, model_type,
+  is_3d_enabled, has_variants, variant_type, variants, starting_price_inr,
   dimensions, material_spec, finishes, orientation, tone, image_url, gallery_urls, is_featured, is_published
 ) values
 (
@@ -169,7 +180,7 @@ insert into public.products (
   'Archival Framed Print & Textured Canvas',
   'Museum Cotton Rag 310gsm · Hand-Milled Frame',
   'Your photographs printed in ultra-high archival pigment resolution on museum-grade cotton rag or gallery-wrapped textured canvas. Inspect frame depth, mat proportions, and wall scale live before reaching out for custom sizing.',
-  'prints-frames', 'Framed Prints', 'framed-print', true, null, '', true, 2490,
+  'prints-frames', 'Framed Prints', false, '', 'framed-print', true, false, '', '[]'::jsonb, 2490,
   'A3 (30 × 42 cm) to A1 (60 × 84 cm) · Custom sizes',
   'Hahnemuhle 310gsm Photo Rag · Anodized Aluminum / Raw Brass / Ash',
   ARRAY['Raw Brushed Brass', 'Matte Slate Aluminum', 'Natural Ash Wood', 'Gallery Wrapped Canvas'],
@@ -184,7 +195,7 @@ insert into public.products (
   'Monolith 360° Ceramic Photo Mug',
   'Kiln-Fused Sublimation · 330ml Stoneware',
   'Heavy-walled stoneware mug engineered for seamless edge-to-edge photographic wrapping. Dishwasher-safe kiln coating keeps rich shadows and warm highlights sharp without fading.',
-  'drinkware', 'Mugs', 'mug', true, null, '', true, 649,
+  'drinkware', 'Mugs', false, '', 'mug', true, false, '', '[]'::jsonb, 649,
   '9.5 cm Height × 8.2 cm Diameter · 330 ml',
   'High-Density Glazed Ceramic · Satin or High-Gloss Coat',
   ARRAY['Satin Matte Cream', 'Architectural Gloss White', 'Slate Rim Accent'],
@@ -199,7 +210,7 @@ insert into public.products (
   'Studio Frosted Mason Jar Mug',
   'Tempered Glass Vessel · Brushed Metal Lid',
   'Handled glass mason jar mug featuring crisp translucent or frosted photo transfer. Ideal for studio desks, cold brews, and bespoke event gifting.',
-  'drinkware', 'Mason Jars', 'mason-jar', true, null, '', true, 799,
+  'drinkware', 'Mason Jars', false, '', 'mason-jar', true, false, '', '[]'::jsonb, 799,
   '13.2 cm Height × 7.8 cm Diameter · 450 ml',
   'Frosted Borosilicate Glass · Brushed Copper / Steel Screw Lid',
   ARRAY['Frosted Matte Glass', 'Clear Gloss Glass'],
@@ -214,7 +225,7 @@ insert into public.products (
   'Precision Insulated Print Flask',
   'Double-Wall Stainless Steel · 600ml Wrap',
   'Architectural vacuum-insulated flask with full radial artwork printing and leak-proof brushed metal cap. Built for crisp photography, geometric patterns, or studio branding.',
-  'drinkware', 'Flasks & Bottles', 'bottle', true, null, '', true, 1190,
+  'drinkware', 'Flasks & Bottles', false, '', 'bottle', true, false, '', '[]'::jsonb, 1190,
   '24 cm Height × 7.2 cm Diameter · 600 ml',
   '304 Food-Grade Steel · Matte Powder Polymer Sublimation Coat',
   ARRAY['Brushed Steel Cap', 'Copper Anodized Cap', 'Matte Slate Cap'],
@@ -229,7 +240,7 @@ insert into public.products (
   'Atelier Heavyweight Canvas Tote',
   '420gsm Organic Duck Canvas · Fine Art Print',
   'Structured architectural tote bag with deep gusset and reinforced webbing straps. Printed using breathable pigment inks that preserve fine tonal detail in textile grain.',
-  'apparel-carry', 'Tote Bags', 'tote-bag', true, null, '', true, 890,
+  'apparel-carry', 'Tote Bags', false, '', 'tote-bag', true, false, '', '[]'::jsonb, 890,
   '38 cm × 42 cm × 10 cm Gusset',
   '420gsm Unbleached Cotton Canvas · Direct-to-Garment Pigment',
   ARRAY['Natural Raw Canvas', 'Charcoal Slate Canvas'],
@@ -244,7 +255,7 @@ insert into public.products (
   'Gallery Heavyweight Print T-Shirt',
   '260gsm Combed Cotton · High-Density DTG',
   'Boxy contemporary silhouette crafted from 260gsm combed cotton jersey. Large-format chest photo print with crisp edge fidelity and soft-hand pigment absorption.',
-  'apparel-carry', 'T-Shirts', 't-shirt', true, null, '', true, 1290,
+  'apparel-carry', 'T-Shirts', false, '', 't-shirt', true, false, '', '[]'::jsonb, 1290,
   'Unisex XS – XXL · 28 × 36 cm Front Print Area',
   '100% Combed Ring-Spun Cotton 260gsm · Ribbed Crew Collar',
   ARRAY['Deep Slate Navy', 'Warm Paper Cream', 'Obsidian Charcoal'],
@@ -259,7 +270,7 @@ insert into public.products (
   'Sublimation Optical Acrylic Keychain',
   '5mm Cast Acrylic Slab · Brushed Brass Clasp',
   'Jewel-clear cast acrylic slab with high-gloss reverse sublimation so your photograph or artwork shines through 5mm of polished crystal depth with zero surface scratching.',
-  'desk-objects', 'Acrylic Keychains', 'keychain', true, null, '', true, 349,
+  'desk-objects', 'Acrylic Keychains', false, '', 'keychain', true, false, '', '[]'::jsonb, 349,
   '5.5 cm × 7.5 cm × 5 mm Thickness',
   'Optical-Grade Cast Acrylic · Brushed Brass / Steel Split Ring',
   ARRAY['Brushed Brass Clasp', 'Stainless Steel Clasp'],
@@ -274,7 +285,7 @@ insert into public.products (
   'Stretched Gallery Textured Canvas',
   '40mm Kiln-Dried Pine Stretcher · Archival Varnish',
   'Museum-stretched poly-cotton textured canvas with wrapped mirror edges and satin UV protective coat. Tactile linen weave highlights warm landscapes and portraiture.',
-  'prints-frames', 'Textured Canvas', 'framed-print', true, null, '', true, 3200,
+  'prints-frames', 'Textured Canvas', false, '', 'framed-print', true, false, '', '[]'::jsonb, 3200,
   '40 × 30 cm up to 120 × 90 cm',
   '410gsm Fine-Weave Cotton Canvas · 40mm Pine Profile',
   ARRAY['Gallery Wrapped Canvas', 'Floating Brass Frame', 'Floating Slate Frame'],

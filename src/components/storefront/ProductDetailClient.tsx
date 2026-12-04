@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, MessageCircle, PhoneCall } from 'lucide-react';
 import type { Product, StudioSettings } from '@/lib/data/types';
@@ -28,51 +29,74 @@ import {
 
 interface ProductDetailClientProps {
   product: Product;
-  variantFamily: Product[];
   relatedProducts: Product[];
-  variantCounts: Record<string, number>;
   settings: StudioSettings;
 }
 
 /**
- * Monochrome gallery product detail layout with interactive variant switching,
- * optional 3D/photo-gallery stage, finish/color pills, and direct WhatsApp/Call/Quote outreach.
+ * Monochrome gallery product detail layout with interactive in-product Variant selection
+ * (for example Colors / Sizes with per-variant photos & pricing), finish swatches,
+ * and 3D or Photo Gallery + 2D inspection stage.
  */
 export function ProductDetailClient({
   product,
-  variantFamily,
   relatedProducts,
-  variantCounts,
   settings,
 }: ProductDetailClientProps) {
-  const [activeProductId, setActiveProductId] = useState<string>(product.id);
-  const activeProduct =
-    variantFamily.find((item) => item.id === activeProductId) ?? product;
+  const initialVariantId =
+    product.has_variants && product.variants.length > 0
+      ? product.variants[0].id
+      : null;
 
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(
+    initialVariantId,
+  );
   const [selectedFinish, setSelectedFinish] = useState<string>(
-    activeProduct.finishes[0] || '',
+    product.finishes[0] || '',
   );
   const [quoteOpen, setQuoteOpen] = useState(false);
 
-  const { getSessionId, trackContactClick } = useProductTelemetry(
-    activeProduct.id,
+  const { getSessionId, trackContactClick } = useProductTelemetry(product.id);
+
+  const selectedVariant = useMemo(
+    () =>
+      product.has_variants
+        ? (product.variants.find((v) => v.id === selectedVariantId) ?? null)
+        : null,
+    [product.has_variants, product.variants, selectedVariantId],
   );
 
-  function handleSelectVariant(variant: Product) {
-    setActiveProductId(variant.id);
-    setSelectedFinish(variant.finishes[0] || '');
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `/products/${variant.slug}`);
-    }
-  }
+  const activePrice =
+    selectedVariant?.price_inr !== undefined &&
+    selectedVariant?.price_inr !== null
+      ? selectedVariant.price_inr
+      : product.starting_price_inr;
+
+  const activeDefaultImage = selectedVariant?.image_url || product.image_url;
+
+  const combinedGallery = useMemo(() => {
+    const raw = [
+      ...(selectedVariant?.image_url ? [selectedVariant.image_url] : []),
+      product.image_url,
+      ...product.gallery_urls,
+    ];
+    return Array.from(new Set(raw.filter(Boolean)));
+  }, [selectedVariant, product.image_url, product.gallery_urls]);
+
+  const activeOptionLabel = [selectedVariant?.name, selectedFinish]
+    .filter(Boolean)
+    .join(' · ');
+
+  const inquiryProductTitle =
+    product.has_subtype && product.product_subtype
+      ? `${product.title} (${product.product_subtype})`
+      : product.title;
 
   const whatsappHref = buildWhatsAppUrl({
     phone: settings.whatsapp_number,
-    productTitle: activeProduct.title,
-    finish: selectedFinish || undefined,
+    productTitle: inquiryProductTitle,
+    finish: activeOptionLabel || undefined,
   });
-
-  const hasVariants = variantFamily.length > 1;
 
   return (
     <div className="mx-auto w-full max-w-studio px-gutter py-section-sm">
@@ -85,7 +109,10 @@ export function ProductDetailClient({
           Collection
         </Link>
         <span className="text-xs text-ink-muted">
-          {activeProduct.product_type}
+          {product.product_type}
+          {product.has_subtype && product.product_subtype
+            ? ` · ${product.product_subtype}`
+            : ''}
         </span>
       </div>
 
@@ -94,13 +121,13 @@ export function ProductDetailClient({
         <div className="lg:col-span-7">
           <AntiGravity preset="float">
             <ProductStage
-              title={activeProduct.title}
-              modelType={activeProduct.model_type}
-              is3DEnabled={activeProduct.is_3d_enabled}
-              defaultImageUrl={activeProduct.image_url}
-              galleryUrls={activeProduct.gallery_urls}
-              selectedFinish={selectedFinish}
-              allowRoomView={activeProduct.category === 'prints-frames'}
+              title={product.title}
+              modelType={product.model_type}
+              is3DEnabled={product.is_3d_enabled}
+              defaultImageUrl={activeDefaultImage}
+              galleryUrls={combinedGallery}
+              selectedFinish={activeOptionLabel || selectedFinish}
+              allowRoomView={product.category === 'prints-frames'}
             />
           </AntiGravity>
         </div>
@@ -110,17 +137,17 @@ export function ProductDetailClient({
           <AntiGravity preset="fade-up" delay={0.06} className="space-y-8">
             <div>
               <h1 className="font-display text-display-md font-medium tracking-tight text-ink">
-                {activeProduct.title}
+                {product.title}
               </h1>
-              {activeProduct.subtitle ? (
+              {product.subtitle ? (
                 <p className="mt-2 text-sm text-ink-secondary">
-                  {activeProduct.subtitle}
+                  {product.subtitle}
                 </p>
               ) : null}
 
               <div className="mt-6 flex items-baseline gap-2.5 border-y border-hairline py-4">
                 <span className="font-display text-2xl font-medium text-ink">
-                  {formatCurrency(activeProduct.starting_price_inr, 'INR')}
+                  {formatCurrency(activePrice, 'INR')}
                 </span>
                 <span className="text-xs text-ink-muted">
                   starting · custom photo print included
@@ -129,40 +156,56 @@ export function ProductDetailClient({
             </div>
 
             <p className="text-sm leading-relaxed text-ink-secondary">
-              {activeProduct.description}
+              {product.description}
             </p>
 
-            {/* Variant / Style Switcher */}
-            {hasVariants ? (
+            {/* Variant Picker (e.g. Colors / Sizes inside the product) */}
+            {product.has_variants && product.variants.length > 0 ? (
               <div className="space-y-3">
                 <span className="block text-xs font-medium text-ink-muted">
-                  Style / Variant ({variantFamily.length} options)
+                  {product.variant_type || 'Variant'}:{' '}
+                  <strong className="font-medium text-ink">
+                    {selectedVariant?.name}
+                  </strong>
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {variantFamily.map((variant) => {
-                    const isSelected = variant.id === activeProduct.id;
-                    const label = variant.variant_label || variant.title;
+                  {product.variants.map((variant) => {
+                    const isSelected = variant.id === selectedVariant?.id;
                     return (
                       <button
                         key={variant.id}
                         type="button"
-                        onClick={() => handleSelectVariant(variant)}
+                        onClick={() => setSelectedVariantId(variant.id)}
                         className={cn(
-                          'inline-flex items-center gap-1.5 rounded-pill px-4 py-2 text-xs font-medium transition-all',
+                          'inline-flex items-center gap-2 rounded-pill px-3.5 py-2 text-xs font-medium transition-all',
                           isSelected
                             ? 'bg-ink text-paper'
                             : 'border border-hairline bg-pure text-ink-secondary hover:border-ink/40 hover:text-ink',
                         )}
                       >
-                        <span>{label}</span>
-                        {variant.is_3d_enabled ? (
+                        {variant.image_url ? (
+                          <span className="relative h-4 w-4 shrink-0 overflow-hidden rounded-pill bg-surface">
+                            <Image
+                              src={variant.image_url}
+                              alt={variant.name}
+                              fill
+                              unoptimized
+                              sizes="20px"
+                              className="object-cover"
+                            />
+                          </span>
+                        ) : null}
+                        <span>{variant.name}</span>
+                        {variant.price_inr !== undefined &&
+                        variant.price_inr !== null &&
+                        variant.price_inr !== product.starting_price_inr ? (
                           <span
                             className={cn(
                               'text-badge',
-                              isSelected ? 'text-paper/75' : 'text-ink-muted',
+                              isSelected ? 'text-paper/80' : 'text-ink-muted',
                             )}
                           >
-                            3D
+                            {formatCurrency(variant.price_inr, 'INR')}
                           </span>
                         ) : null}
                       </button>
@@ -172,14 +215,14 @@ export function ProductDetailClient({
               </div>
             ) : null}
 
-            {/* Color / Finish Selector Pills */}
-            {activeProduct.finishes.length > 0 ? (
+            {/* Material / Finish Swatches */}
+            {product.finishes.length > 0 ? (
               <div className="space-y-3">
                 <span className="block text-xs font-medium text-ink-muted">
-                  Color / Finish Options
+                  Finish Preview
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {activeProduct.finishes.map((finish) => (
+                  {product.finishes.map((finish) => (
                     <button
                       key={finish}
                       type="button"
@@ -203,27 +246,35 @@ export function ProductDetailClient({
               <div className="flex justify-between gap-4 py-3.5">
                 <span className="text-ink-muted">Product Type</span>
                 <span className="text-right text-ink">
-                  {activeProduct.product_type}
+                  {product.product_type}
                 </span>
               </div>
+              {product.has_subtype && product.product_subtype ? (
+                <div className="flex justify-between gap-4 py-3.5">
+                  <span className="text-ink-muted">Sub-type</span>
+                  <span className="text-right text-ink">
+                    {product.product_subtype}
+                  </span>
+                </div>
+              ) : null}
               <div className="flex justify-between gap-4 py-3.5">
                 <span className="text-ink-muted">Dimensions</span>
                 <span className="text-right text-ink">
-                  {activeProduct.dimensions || 'Custom to order'}
+                  {product.dimensions || 'Custom to order'}
                 </span>
               </div>
               <div className="flex justify-between gap-4 py-3.5">
                 <span className="text-ink-muted">Material</span>
                 <span className="text-right text-ink">
-                  {activeProduct.material_spec || 'Archival studio grade'}
+                  {product.material_spec || 'Archival studio grade'}
                 </span>
               </div>
               <div className="flex justify-between gap-4 py-3.5">
                 <span className="text-ink-muted">Preview</span>
                 <span className="text-right text-ink">
-                  {activeProduct.is_3d_enabled
-                    ? `${MODEL_TYPE_LABELS[activeProduct.model_type]} · ${ORIENTATION_LABELS[activeProduct.orientation]} · 3D & 2D`
-                    : `Product Gallery · 2D Photo Preview`}
+                  {product.is_3d_enabled
+                    ? `${MODEL_TYPE_LABELS[product.model_type]} · ${ORIENTATION_LABELS[product.orientation]} · 3D & 2D`
+                    : 'Product Gallery · 2D Photo Preview'}
                 </span>
               </div>
             </div>
@@ -268,10 +319,10 @@ export function ProductDetailClient({
                       </DialogDescription>
                     </DialogHeader>
                     <InquiryForm
-                      key={`${activeProduct.id}-${selectedFinish}`}
-                      productId={activeProduct.id}
-                      productTitle={activeProduct.title}
-                      preferredFinish={selectedFinish}
+                      key={`${product.id}-${activeOptionLabel}`}
+                      productId={product.id}
+                      productTitle={inquiryProductTitle}
+                      preferredFinish={activeOptionLabel || selectedFinish}
                       sessionId={getSessionId()}
                     />
                   </DialogContent>
@@ -302,11 +353,7 @@ export function ProductDetailClient({
           </div>
           <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
             {relatedProducts.map((item) => (
-              <ProductCard
-                key={item.id}
-                product={item}
-                variantCount={variantCounts[item.id] ?? 0}
-              />
+              <ProductCard key={item.id} product={item} />
             ))}
           </div>
         </section>

@@ -83,7 +83,9 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
                       </span>
                       <span className="mt-0.5 block text-xs text-ink-muted">
                         {item.product_type}
-                        {item.variant_label ? ` · ${item.variant_label}` : ''}
+                        {item.has_subtype && item.product_subtype
+                          ? ` · ${item.product_subtype}`
+                          : ''}
                       </span>
                     </div>
                   </div>

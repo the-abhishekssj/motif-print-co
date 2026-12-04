@@ -43,13 +43,14 @@ export async function POST(request: NextRequest) {
       description: body.description || '',
       category: body.category || 'prints-frames',
       product_type: body.product_type,
+      has_subtype: Boolean(body.has_subtype),
+      product_subtype: body.product_subtype || '',
       model_type: body.model_type || 'framed-print',
       is_3d_enabled:
         typeof body.is_3d_enabled === 'boolean' ? body.is_3d_enabled : true,
-      parent_product_id: body.parent_product_id || null,
-      variant_label: body.variant_label || '',
-      show_in_catalog:
-        typeof body.show_in_catalog === 'boolean' ? body.show_in_catalog : true,
+      has_variants: Boolean(body.has_variants),
+      variant_type: body.variant_type || '',
+      variants: Array.isArray(body.variants) ? body.variants : [],
       starting_price_inr: Number(body.starting_price_inr) || 0,
       dimensions: body.dimensions || '',
       material_spec: body.material_spec || '',

@@ -26,6 +26,13 @@ export type ProductEventType =
 
 export type InquiryStatus = 'new' | 'contacted' | 'archived';
 
+export interface ProductVariant {
+  id: string;
+  name: string;
+  image_url?: string;
+  price_inr?: number | null;
+}
+
 export interface Product {
   id: string;
   slug: string;
@@ -34,11 +41,13 @@ export interface Product {
   description: string;
   category: ProductCategory;
   product_type: string;
+  has_subtype: boolean;
+  product_subtype: string;
   model_type: ModelType;
   is_3d_enabled: boolean;
-  parent_product_id: string | null;
-  variant_label: string;
-  show_in_catalog: boolean;
+  has_variants: boolean;
+  variant_type: string;
+  variants: ProductVariant[];
   starting_price_inr: number;
   dimensions: string;
   material_spec: string;
@@ -60,11 +69,13 @@ export interface ProductInput {
   description: string;
   category: ProductCategory;
   product_type?: string;
+  has_subtype?: boolean;
+  product_subtype?: string;
   model_type: ModelType;
   is_3d_enabled?: boolean;
-  parent_product_id?: string | null;
-  variant_label?: string;
-  show_in_catalog?: boolean;
+  has_variants?: boolean;
+  variant_type?: string;
+  variants?: ProductVariant[];
   starting_price_inr: number;
   dimensions: string;
   material_spec: string;
@@ -92,6 +103,7 @@ export interface ProductAnalyticsItem {
   slug: string;
   category: ProductCategory;
   product_type: string;
+  product_subtype: string;
   model_type: ModelType;
   image_url: string;
   is_published: boolean;

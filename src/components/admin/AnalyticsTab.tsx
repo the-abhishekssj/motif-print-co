@@ -69,11 +69,13 @@ export function AnalyticsTab({
     return sortedProducts.filter((item) => {
       const catLabel = CATEGORY_LABELS[item.category].toLowerCase();
       const typeLabel = (item.product_type || '').toLowerCase();
+      const subLabel = (item.product_subtype || '').toLowerCase();
       return (
         item.title.toLowerCase().includes(q) ||
         item.slug.toLowerCase().includes(q) ||
         catLabel.includes(q) ||
-        typeLabel.includes(q)
+        typeLabel.includes(q) ||
+        subLabel.includes(q)
       );
     });
   }, [sortedProducts, searchQuery]);
@@ -285,6 +287,7 @@ export function AnalyticsTab({
                     </span>
                     <span className="text-xs text-ink-muted">
                       {item.product_type || CATEGORY_LABELS[item.category]}
+                      {item.product_subtype ? ` · ${item.product_subtype}` : ''}
                     </span>
                     {!item.is_published ? (
                       <Badge variant="warning">Hidden</Badge>
@@ -413,6 +416,7 @@ export function AnalyticsTab({
                         <div className="mt-1 flex items-center gap-2">
                           <span className="text-xs text-ink-muted">
                             {item.product_type || CATEGORY_LABELS[item.category]}
+                            {item.product_subtype ? ` · ${item.product_subtype}` : ''}
                           </span>
                           {!item.is_published ? (
                             <Badge variant="warning">Hidden</Badge>

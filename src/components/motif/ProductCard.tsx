@@ -1,23 +1,19 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import type { Product } from '@/lib/data/types';
+import { formatVariantCount } from '@/lib/theme/tokens';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface ProductCardProps {
   product: Product;
-  variantCount?: number;
 }
 
 /**
  * Borderless museum-gallery product placard pairing crisp architectural framing
- * with quiet typography, variant counts, and 3D/photo inspection badges.
+ * with quiet typography, sub-type indicator, variant count, and 3D/photo callout.
  */
-export function ProductCard({ product, variantCount = 0 }: ProductCardProps) {
-  const hoverCta = product.is_3d_enabled
-    ? 'Inspect 3D →'
-    : variantCount > 0
-      ? 'View Options →'
-      : 'View Details →';
+export function ProductCard({ product }: ProductCardProps) {
+  const hasVariants = product.has_variants && product.variants.length > 0;
 
   return (
     <Link href={`/products/${product.slug}`} className="group block">
@@ -29,13 +25,13 @@ export function ProductCard({ product, variantCount = 0 }: ProductCardProps) {
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         />
-        {variantCount > 0 ? (
+        {hasVariants ? (
           <span className="absolute left-4 top-4 rounded-pill bg-pure/90 px-3 py-1 text-badge font-medium text-ink shadow-soft backdrop-blur-sm">
-            {variantCount + 1} styles
+            {formatVariantCount(product.variants.length, product.variant_type)}
           </span>
         ) : null}
         <span className="absolute bottom-4 right-4 rounded-pill bg-pure/90 px-3.5 py-1.5 text-xs font-medium text-ink opacity-0 shadow-soft backdrop-blur-sm transition-all duration-300 group-hover:opacity-100">
-          {hoverCta}
+          {product.is_3d_enabled ? 'Inspect 3D →' : 'View Product →'}
         </span>
       </div>
 
@@ -50,8 +46,10 @@ export function ProductCard({ product, variantCount = 0 }: ProductCardProps) {
 
       <p className="mt-1 text-sm text-ink-muted">
         {product.product_type}
-        {product.variant_label ? ` · ${product.variant_label}` : ''} ·{' '}
-        {product.subtitle}
+        {product.has_subtype && product.product_subtype
+          ? ` · ${product.product_subtype}`
+          : ''}{' '}
+        · {product.subtitle}
       </p>
     </Link>
   );

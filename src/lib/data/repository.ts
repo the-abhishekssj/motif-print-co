@@ -20,6 +20,7 @@ import type {
   ProductEvent,
   ProductEventType,
   ProductInput,
+  ProductVariant,
   StudioSettings,
 } from '@/lib/data/types';
 import { slugify } from '@/lib/utils/format';
@@ -48,21 +49,88 @@ function isMissingColumnError(err: { code?: string; message?: string } | null): 
   );
 }
 
+function sanitizeVariants(rawVariants: unknown): ProductVariant[] {
+  if (!Array.isArray(rawVariants)) return [];
+  const cleaned: ProductVariant[] = [];
+  for (const entry of rawVariants) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as Partial<ProductVariant>;
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    if (!name) continue;
+    const id =
+      typeof item.id === 'string' && item.id.trim()
+        ? item.id.trim()
+        : `var-${crypto.randomUUID().slice(0, 8)}`;
+    const imageUrl =
+      typeof item.image_url === 'string' && item.image_url.trim()
+        ? item.image_url.trim()
+        : undefined;
+    const rawPrice = item.price_inr;
+    const priceInr =
+      rawPrice !== null &&
+      rawPrice !== undefined &&
+      Number.isFinite(Number(rawPrice)) &&
+      Number(rawPrice) >= 0
+        ? Math.round(Number(rawPrice))
+        : null;
+
+    cleaned.push({
+      id,
+      name,
+      ...(imageUrl ? { image_url: imageUrl } : {}),
+      ...(priceInr !== null ? { price_inr: priceInr } : {}),
+    });
+  }
+  return cleaned;
+}
+
 function normalizeProduct(raw: Product): Product {
   const cleanType =
     typeof raw.product_type === 'string' && raw.product_type.trim()
       ? raw.product_type.trim()
       : inferDefaultProductType(raw);
+  const rawSubtype =
+    typeof raw.product_subtype === 'string' ? raw.product_subtype.trim() : '';
+  const hasSubtype =
+    typeof raw.has_subtype === 'boolean'
+      ? raw.has_subtype && rawSubtype.length > 0
+      : rawSubtype.length > 0;
+  const cleanVariants = sanitizeVariants(raw.variants);
+  const rawVariantType =
+    typeof raw.variant_type === 'string' ? raw.variant_type.trim() : '';
+  const hasVariants =
+    typeof raw.has_variants === 'boolean'
+      ? raw.has_variants && cleanVariants.length > 0
+      : cleanVariants.length > 0;
+
   return {
-    ...raw,
+    id: raw.id,
+    slug: raw.slug,
+    title: raw.title,
+    subtitle: raw.subtitle || '',
+    description: raw.description || '',
+    category: raw.category,
     product_type: cleanType,
+    has_subtype: hasSubtype,
+    product_subtype: hasSubtype ? rawSubtype : '',
+    model_type: raw.model_type,
     is_3d_enabled:
       typeof raw.is_3d_enabled === 'boolean' ? raw.is_3d_enabled : true,
-    parent_product_id: raw.parent_product_id ? String(raw.parent_product_id) : null,
-    variant_label:
-      typeof raw.variant_label === 'string' ? raw.variant_label.trim() : '',
-    show_in_catalog:
-      typeof raw.show_in_catalog === 'boolean' ? raw.show_in_catalog : true,
+    has_variants: hasVariants,
+    variant_type: hasVariants ? rawVariantType || 'Option' : '',
+    variants: hasVariants ? cleanVariants : [],
+    starting_price_inr: Math.max(0, Number(raw.starting_price_inr) || 0),
+    dimensions: raw.dimensions || '',
+    material_spec: raw.material_spec || '',
+    finishes: Array.isArray(raw.finishes) ? raw.finishes : [],
+    orientation: raw.orientation || 'object',
+    tone: raw.tone || 'architectural',
+    image_url: raw.image_url,
+    gallery_urls: Array.isArray(raw.gallery_urls) ? raw.gallery_urls : [],
+    is_featured: Boolean(raw.is_featured),
+    is_published: raw.is_published ?? true,
+    created_at: raw.created_at,
+    updated_at: raw.updated_at,
   };
 }
 
@@ -218,6 +286,7 @@ function aggregateAnalytics(
       slug: product.slug,
       category: product.category,
       product_type: product.product_type,
+      product_subtype: product.has_subtype ? product.product_subtype : '',
       model_type: product.model_type,
       image_url: product.image_url,
       is_published: product.is_published,
@@ -341,39 +410,31 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       slug: baseSlug,
       title: input.title,
     });
+  const hasSubtype = Boolean(input.has_subtype);
+  const cleanSubtype = hasSubtype ? (input.product_subtype ?? '').trim() : '';
+  if (hasSubtype && !cleanSubtype) {
+    throw new ProductValidationError(
+      'Please enter or select a Sub-type when the Sub-type toggle is enabled.',
+    );
+  }
+
   const is3DEnabled =
     typeof input.is_3d_enabled === 'boolean' ? input.is_3d_enabled : true;
-  const parentId = input.parent_product_id ? input.parent_product_id.trim() || null : null;
-  const variantLabel = (input.variant_label ?? '').trim();
-  const showInCatalog =
-    typeof input.show_in_catalog === 'boolean' ? input.show_in_catalog : true;
+
+  const hasVariants = Boolean(input.has_variants);
+  const cleanVariantType = hasVariants
+    ? (input.variant_type ?? '').trim() || 'Color'
+    : '';
+  const cleanVariants = hasVariants ? sanitizeVariants(input.variants) : [];
+  if (hasVariants && cleanVariants.length === 0) {
+    throw new ProductValidationError(
+      'Please add at least one variant option when the Variants toggle is enabled.',
+    );
+  }
+
   const supabase = getSupabaseAdminClient();
 
   if (supabase) {
-    if (parentId) {
-      const { data: parentRow, error: parentErr } = await supabase
-        .from('products')
-        .select('id, parent_product_id')
-        .eq('id', parentId)
-        .maybeSingle();
-      if (parentErr) {
-        if (isMissingColumnError(parentErr)) {
-          throw new Error(
-            'Supabase products table needs the latest columns. Run the updated supabase/schema.sql in Supabase SQL Editor and retry.',
-          );
-        }
-        throw new Error(`Supabase parent check error: ${parentErr.message}`);
-      }
-      if (!parentRow) {
-        throw new ProductValidationError('Selected parent product does not exist.');
-      }
-      if ((parentRow as { parent_product_id?: string | null }).parent_product_id) {
-        throw new ProductValidationError(
-          'Parent product cannot itself be a variant of another product.',
-        );
-      }
-    }
-
     const { data: existing } = await supabase
       .from('products')
       .select('id')
@@ -384,15 +445,32 @@ export async function createProduct(input: ProductInput): Promise<Product> {
     const { data, error } = await supabase
       .from('products')
       .insert({
-        ...input,
         slug: finalSlug,
+        title: input.title.trim(),
+        subtitle: input.subtitle.trim(),
+        description: input.description.trim(),
+        category: input.category,
         product_type: cleanProductType,
+        has_subtype: hasSubtype,
+        product_subtype: cleanSubtype,
+        model_type: input.model_type,
         is_3d_enabled: is3DEnabled,
-        parent_product_id: parentId,
-        variant_label: variantLabel,
-        show_in_catalog: showInCatalog,
+        has_variants: hasVariants,
+        variant_type: cleanVariantType,
+        variants: cleanVariants,
+        starting_price_inr: Math.max(0, Number(input.starting_price_inr) || 0),
+        dimensions: input.dimensions.trim(),
+        material_spec: input.material_spec.trim(),
+        finishes: input.finishes,
+        orientation: input.orientation,
+        tone: input.tone,
+        image_url: input.image_url.trim(),
         gallery_urls:
-          input.gallery_urls.length > 0 ? input.gallery_urls : [input.image_url],
+          input.gallery_urls.length > 0
+            ? input.gallery_urls
+            : [input.image_url.trim()],
+        is_featured: input.is_featured,
+        is_published: input.is_published,
         created_at: now,
         updated_at: now,
       })
@@ -411,19 +489,6 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 
   return withLocalLock(async () => {
     const db = await ensureLocalDb();
-
-    if (parentId) {
-      const parent = db.products.find((p) => p.id === parentId);
-      if (!parent) {
-        throw new ProductValidationError('Selected parent product does not exist.');
-      }
-      if (parent.parent_product_id) {
-        throw new ProductValidationError(
-          'Parent product cannot itself be a variant of another product.',
-        );
-      }
-    }
-
     const slugTaken = db.products.some((p) => p.slug === baseSlug);
     const finalSlug = slugTaken ? `${baseSlug}-${Date.now().toString().slice(-4)}` : baseSlug;
 
@@ -435,11 +500,13 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       description: input.description.trim(),
       category: input.category,
       product_type: cleanProductType,
+      has_subtype: hasSubtype,
+      product_subtype: cleanSubtype,
       model_type: input.model_type,
       is_3d_enabled: is3DEnabled,
-      parent_product_id: parentId,
-      variant_label: variantLabel,
-      show_in_catalog: showInCatalog,
+      has_variants: hasVariants,
+      variant_type: cleanVariantType,
+      variants: cleanVariants,
       starting_price_inr: Math.max(0, Number(input.starting_price_inr) || 0),
       dimensions: input.dimensions.trim(),
       material_spec: input.material_spec.trim(),
@@ -468,70 +535,83 @@ export async function updateProduct(
   input: Partial<ProductInput>,
 ): Promise<Product | null> {
   const now = new Date().toISOString();
-  const hasParentPatch = input.parent_product_id !== undefined;
-  const nextParentId = hasParentPatch
-    ? input.parent_product_id
-      ? input.parent_product_id.trim() || null
-      : null
-    : undefined;
 
-  if (nextParentId === id) {
+  if (input.has_subtype === true && !(input.product_subtype ?? '').trim()) {
     throw new ProductValidationError(
-      'Cannot link a product as a variant of itself.',
+      'Please enter or select a Sub-type when the Sub-type toggle is enabled.',
     );
+  }
+
+  if (input.has_variants === true) {
+    const nextVariants = sanitizeVariants(input.variants);
+    if (nextVariants.length === 0) {
+      throw new ProductValidationError(
+        'Please add at least one variant option when the Variants toggle is enabled.',
+      );
+    }
   }
 
   const supabase = getSupabaseAdminClient();
 
   if (supabase) {
-    if (nextParentId) {
-      const [{ data: childRows, error: childErr }, { data: parentRow, error: parentErr }] =
-        await Promise.all([
-          supabase
-            .from('products')
-            .select('id')
-            .eq('parent_product_id', id)
-            .limit(1),
-          supabase
-            .from('products')
-            .select('id, parent_product_id')
-            .eq('id', nextParentId)
-            .maybeSingle(),
-        ]);
-      if (childErr || parentErr) {
-        const err = childErr || parentErr;
-        if (isMissingColumnError(err)) {
-          throw new Error(
-            'Supabase products table needs the latest columns. Run the updated supabase/schema.sql in Supabase SQL Editor and retry.',
-          );
-        }
-        throw new Error(`Supabase variant check error: ${err?.message}`);
-      }
-      if ((childRows ?? []).length > 0) {
-        throw new ProductValidationError(
-          'Reassign or remove this product’s child variants before making it a variant.',
-        );
-      }
-      if (!parentRow) {
-        throw new ProductValidationError('Selected parent product does not exist.');
-      }
-      if ((parentRow as { parent_product_id?: string | null }).parent_product_id) {
-        throw new ProductValidationError(
-          'Parent product cannot itself be a variant of another product.',
-        );
-      }
-    }
-
-    const patch: Record<string, unknown> = { ...input, updated_at: now };
+    const patch: Record<string, unknown> = { updated_at: now };
     if (input.slug) patch.slug = slugify(input.slug);
+    if (input.title !== undefined) patch.title = input.title.trim();
+    if (input.subtitle !== undefined) patch.subtitle = input.subtitle.trim();
+    if (input.description !== undefined) patch.description = input.description.trim();
+    if (input.category !== undefined) patch.category = input.category;
     if (input.product_type !== undefined) {
-      patch.product_type = input.product_type.trim() || undefined;
+      const cleaned = input.product_type.trim();
+      if (cleaned) patch.product_type = cleaned;
     }
-    if (hasParentPatch) {
-      patch.parent_product_id = nextParentId;
+    if (input.has_subtype !== undefined) {
+      patch.has_subtype = Boolean(input.has_subtype);
+      patch.product_subtype = input.has_subtype
+        ? (input.product_subtype ?? '').trim()
+        : '';
+    } else if (input.product_subtype !== undefined) {
+      patch.product_subtype = input.product_subtype.trim();
     }
-    if (input.variant_label !== undefined) {
-      patch.variant_label = input.variant_label.trim();
+    if (input.model_type !== undefined) patch.model_type = input.model_type;
+    if (input.is_3d_enabled !== undefined) {
+      patch.is_3d_enabled = Boolean(input.is_3d_enabled);
+    }
+    if (input.has_variants !== undefined) {
+      patch.has_variants = Boolean(input.has_variants);
+      if (input.has_variants) {
+        patch.variant_type = (input.variant_type ?? '').trim() || 'Color';
+        patch.variants = sanitizeVariants(input.variants);
+      } else {
+        patch.variant_type = '';
+        patch.variants = [];
+      }
+    } else {
+      if (input.variant_type !== undefined) {
+        patch.variant_type = input.variant_type.trim();
+      }
+      if (input.variants !== undefined) {
+        patch.variants = sanitizeVariants(input.variants);
+      }
+    }
+    if (input.starting_price_inr !== undefined) {
+      patch.starting_price_inr = Math.max(0, Number(input.starting_price_inr) || 0);
+    }
+    if (input.dimensions !== undefined) patch.dimensions = input.dimensions.trim();
+    if (input.material_spec !== undefined) {
+      patch.material_spec = input.material_spec.trim();
+    }
+    if (input.finishes !== undefined) patch.finishes = input.finishes;
+    if (input.orientation !== undefined) patch.orientation = input.orientation;
+    if (input.tone !== undefined) patch.tone = input.tone;
+    if (input.image_url !== undefined) patch.image_url = input.image_url.trim();
+    if (input.gallery_urls !== undefined) {
+      patch.gallery_urls = input.gallery_urls;
+    }
+    if (input.is_featured !== undefined) {
+      patch.is_featured = Boolean(input.is_featured);
+    }
+    if (input.is_published !== undefined) {
+      patch.is_published = Boolean(input.is_published);
     }
 
     const { data, error } = await supabase
@@ -556,27 +636,10 @@ export async function updateProduct(
     const index = db.products.findIndex((p) => p.id === id);
     if (index === -1) return null;
 
-    if (nextParentId) {
-      const hasChildren = db.products.some((p) => p.parent_product_id === id);
-      if (hasChildren) {
-        throw new ProductValidationError(
-          'Reassign or remove this product’s child variants before making it a variant.',
-        );
-      }
-      const parent = db.products.find((p) => p.id === nextParentId);
-      if (!parent) {
-        throw new ProductValidationError('Selected parent product does not exist.');
-      }
-      if (parent.parent_product_id) {
-        throw new ProductValidationError(
-          'Parent product cannot itself be a variant of another product.',
-        );
-      }
-    }
-
     const existing = normalizeProduct(db.products[index]);
     const nextSlug = input.slug ? slugify(input.slug) : existing.slug;
-    const nextImage = input.image_url ?? existing.image_url;
+    const nextImage =
+      input.image_url !== undefined ? input.image_url.trim() : existing.image_url;
     const nextGallery =
       input.gallery_urls !== undefined
         ? input.gallery_urls.length > 0
@@ -584,7 +647,8 @@ export async function updateProduct(
           : [nextImage]
         : existing.gallery_urls;
     const nextModelType = input.model_type ?? existing.model_type;
-    const nextTitle = input.title !== undefined ? input.title.trim() : existing.title;
+    const nextTitle =
+      input.title !== undefined ? input.title.trim() : existing.title;
     const nextProductType =
       input.product_type !== undefined
         ? input.product_type.trim() ||
@@ -595,27 +659,62 @@ export async function updateProduct(
           })
         : existing.product_type;
 
+    const nextHasSubtype =
+      input.has_subtype !== undefined
+        ? Boolean(input.has_subtype)
+        : existing.has_subtype;
+    const nextSubtype = nextHasSubtype
+      ? (input.product_subtype ?? existing.product_subtype).trim()
+      : '';
+
+    const nextHasVariants =
+      input.has_variants !== undefined
+        ? Boolean(input.has_variants)
+        : existing.has_variants;
+    const nextVariantType = nextHasVariants
+      ? (input.variant_type ?? existing.variant_type).trim() || 'Color'
+      : '';
+    const nextVariants = nextHasVariants
+      ? input.variants !== undefined
+        ? sanitizeVariants(input.variants)
+        : existing.variants
+      : [];
+
     const updated: Product = {
       ...existing,
-      ...input,
+      ...(input.subtitle !== undefined ? { subtitle: input.subtitle.trim() } : {}),
+      ...(input.description !== undefined
+        ? { description: input.description.trim() }
+        : {}),
+      ...(input.category !== undefined ? { category: input.category } : {}),
+      ...(input.dimensions !== undefined
+        ? { dimensions: input.dimensions.trim() }
+        : {}),
+      ...(input.material_spec !== undefined
+        ? { material_spec: input.material_spec.trim() }
+        : {}),
+      ...(input.finishes !== undefined ? { finishes: input.finishes } : {}),
+      ...(input.orientation !== undefined ? { orientation: input.orientation } : {}),
+      ...(input.tone !== undefined ? { tone: input.tone } : {}),
+      ...(input.is_featured !== undefined
+        ? { is_featured: Boolean(input.is_featured) }
+        : {}),
+      ...(input.is_published !== undefined
+        ? { is_published: Boolean(input.is_published) }
+        : {}),
       title: nextTitle,
       slug: nextSlug || existing.slug,
       product_type: nextProductType,
+      has_subtype: nextHasSubtype,
+      product_subtype: nextSubtype,
+      model_type: nextModelType,
       is_3d_enabled:
         input.is_3d_enabled !== undefined
           ? Boolean(input.is_3d_enabled)
           : existing.is_3d_enabled,
-      parent_product_id: hasParentPatch
-        ? (nextParentId ?? null)
-        : existing.parent_product_id,
-      variant_label:
-        input.variant_label !== undefined
-          ? input.variant_label.trim()
-          : existing.variant_label,
-      show_in_catalog:
-        input.show_in_catalog !== undefined
-          ? Boolean(input.show_in_catalog)
-          : existing.show_in_catalog,
+      has_variants: nextHasVariants,
+      variant_type: nextVariantType,
+      variants: nextVariants,
       image_url: nextImage,
       gallery_urls: nextGallery,
       starting_price_inr:
@@ -643,11 +742,7 @@ export async function deleteProduct(id: string): Promise<boolean> {
   return withLocalLock(async () => {
     const db = await ensureLocalDb();
     const before = db.products.length;
-    db.products = db.products
-      .filter((p) => p.id !== id)
-      .map((p) =>
-        p.parent_product_id === id ? { ...p, parent_product_id: null } : p,
-      );
+    db.products = db.products.filter((p) => p.id !== id);
     if (db.products.length === before) return false;
     db.events = db.events.filter((e) => e.product_id !== id);
     await writeLocalDb(db);
@@ -730,7 +825,8 @@ export async function getAnalyticsOverview(): Promise<AnalyticsOverview> {
 
     const rawProducts = (productsRes.data ?? []) as Product[];
     const needsColumnMigration =
-      rawProducts.length > 0 && !('is_3d_enabled' in rawProducts[0]);
+      rawProducts.length > 0 &&
+      (!('has_subtype' in rawProducts[0]) || !('has_variants' in rawProducts[0]));
     const overview = aggregateAnalytics(
       rawProducts.map((p) => normalizeProduct(p)),
       (eventsRes.data ?? []) as ProductEvent[],
