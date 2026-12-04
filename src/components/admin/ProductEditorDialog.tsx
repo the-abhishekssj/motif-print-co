@@ -45,6 +45,7 @@ import {
   SelectValue,
 } from '@/components/ui/Select';
 import { Switch } from '@/components/ui/Switch';
+import { ColorPickerField } from '@/components/admin/ColorPickerField';
 
 interface ProductEditorDialogProps {
   open: boolean;
@@ -73,14 +74,11 @@ const DEFAULT_FORM: ProductInput = {
   starting_price_inr: 699,
   dimensions: '',
   material_spec: '',
-  finishes: ['Satin Matte Cream', 'Gloss White'],
+  finishes: [],
   orientation: 'object',
   tone: 'architectural',
-  image_url: '/placeholders/copper-dunes.png',
-  gallery_urls: [
-    '/placeholders/copper-dunes.png',
-    '/placeholders/brutalist-courtyard.png',
-  ],
+  image_url: '',
+  gallery_urls: [],
   is_featured: false,
   is_published: true,
 };
@@ -229,9 +227,6 @@ export function ProductEditorDialog({
     try {
       const url = await onUploadImage(file);
       setForm((prev) => ({ ...prev, image_url: url }));
-      setGalleryText((prev) =>
-        prev.trim() ? `${url}\n${prev.trim()}` : url,
-      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed.');
     } finally {
@@ -403,6 +398,7 @@ export function ProductEditorDialog({
             .map((v) => ({
               id: v.id || makeVariantId(),
               name: v.name.trim(),
+              ...(v.color_hex?.trim() ? { color_hex: v.color_hex.trim() } : {}),
               ...(v.image_url?.trim() ? { image_url: v.image_url.trim() } : {}),
               ...(v.price_inr !== null &&
               v.price_inr !== undefined &&
@@ -808,25 +804,22 @@ export function ProductEditorDialog({
                   {(form.variants ?? []).map((variant, index) => (
                     <div
                       key={variant.id}
-                      className="rounded-subtle border border-hairline bg-pure p-3"
+                      className="space-y-2.5 rounded-subtle border border-hairline bg-pure p-3"
                     >
-                      <div className="grid gap-3 sm:grid-cols-12 sm:items-center">
-                        <div className="flex items-center gap-2.5 sm:col-span-5">
-                          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-subtle bg-surface">
-                            {variant.image_url ? (
-                              <Image
-                                src={variant.image_url}
-                                alt={variant.name || `Variant ${index + 1}`}
-                                fill
-                                unoptimized
-                                sizes="44px"
-                                className="object-cover"
-                              />
-                            ) : null}
-                          </div>
+                      {/* Sub-row 1: Figma Color Swatch Picker, Variant Name, Price, Remove */}
+                      <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                        <ColorPickerField
+                          value={variant.color_hex ?? ''}
+                          label={`Pick swatch color for ${variant.name || `option ${index + 1}`}`}
+                          onChange={(hex) =>
+                            updateVariantRow(variant.id, { color_hex: hex })
+                          }
+                        />
+
+                        <div className="min-w-0 flex-1">
                           <Input
                             required
-                            placeholder={`Option ${index + 1} (e.g., Red)`}
+                            placeholder={`Option ${index + 1} (e.g., Red, Forest Green)`}
                             value={variant.name}
                             onChange={(e) =>
                               updateVariantRow(variant.id, {
@@ -836,7 +829,7 @@ export function ProductEditorDialog({
                           />
                         </div>
 
-                        <div className="sm:col-span-3">
+                        <div className="w-32 shrink-0 sm:w-36">
                           <Input
                             type="number"
                             min={0}
@@ -858,9 +851,35 @@ export function ProductEditorDialog({
                           />
                         </div>
 
-                        <div className="flex items-center gap-1.5 sm:col-span-4">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Remove ${variant.name || `option ${index + 1}`}`}
+                          onClick={() => removeVariantRow(variant.id)}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-studio-danger" />
+                        </Button>
+                      </div>
+
+                      {/* Sub-row 2: Dedicated Product Photo URL & Upload for this Variant */}
+                      <div className="flex items-center gap-2 border-t border-hairline/60 pt-2.5">
+                        <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-subtle border border-hairline bg-surface">
+                          {variant.image_url ? (
+                            <Image
+                              src={variant.image_url}
+                              alt={variant.name || `Variant ${index + 1}`}
+                              fill
+                              unoptimized
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          ) : null}
+                        </div>
+
+                        <div className="min-w-0 flex-1">
                           <Input
-                            placeholder="Optional photo URL"
+                            placeholder="Product photo URL for this option (optional)"
                             aria-label={`${variant.name || `Option ${index + 1}`} image URL`}
                             value={variant.image_url ?? ''}
                             onChange={(e) =>
@@ -869,30 +888,26 @@ export function ProductEditorDialog({
                               })
                             }
                           />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={uploadingVariantId === variant.id}
-                            aria-label={`Upload photo for ${variant.name || `option ${index + 1}`}`}
-                            title="Upload option photo"
-                            onClick={() => {
-                              pendingVariantIdRef.current = variant.id;
-                              variantFileInputRef.current?.click();
-                            }}
-                          >
-                            <Upload className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Remove ${variant.name || `option ${index + 1}`}`}
-                            onClick={() => removeVariantRow(variant.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-studio-danger" />
-                          </Button>
                         </div>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={uploadingVariantId === variant.id}
+                          aria-label={`Upload photo for ${variant.name || `option ${index + 1}`}`}
+                          onClick={() => {
+                            pendingVariantIdRef.current = variant.id;
+                            variantFileInputRef.current?.click();
+                          }}
+                        >
+                          <Upload className="h-3.5 w-3.5" />
+                          <span className="hidden sm:inline">
+                            {uploadingVariantId === variant.id
+                              ? 'Uploading...'
+                              : 'Upload Photo'}
+                          </span>
+                        </Button>
                       </div>
                     </div>
                   ))}
@@ -912,7 +927,7 @@ export function ProductEditorDialog({
           </div>
 
           <div className="grid gap-4 rounded-subtle bg-surface p-4 sm:grid-cols-12 sm:items-center">
-            <div className="relative aspect-[4/5] w-24 overflow-hidden bg-pure sm:col-span-3 sm:w-full">
+            <div className="relative flex aspect-[4/5] w-24 items-center justify-center overflow-hidden border border-hairline bg-pure sm:col-span-3 sm:w-full">
               {form.image_url ? (
                 <Image
                   src={form.image_url}
@@ -922,18 +937,28 @@ export function ProductEditorDialog({
                   sizes="120px"
                   className="object-cover"
                 />
-              ) : null}
+              ) : (
+                <span className="px-2 text-center text-xs text-ink-muted">
+                  Product Photo
+                </span>
+              )}
             </div>
 
             <div className="space-y-3 sm:col-span-9">
               <div className="space-y-2">
                 <Label htmlFor="prod-image-url">
-                  Primary Product Photo / Placeholder Artwork URL
+                  {form.is_3d_enabled
+                    ? 'Primary Product Photo / 3D Sample Artwork URL'
+                    : 'Main Product Photo URL'}
                 </Label>
                 <Input
                   id="prod-image-url"
                   required
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder={
+                    form.is_3d_enabled
+                      ? 'Upload a product photo or paste image URL'
+                      : 'Upload main product photo or paste image URL'
+                  }
                   value={form.image_url}
                   onChange={(e) =>
                     setForm({ ...form, image_url: e.target.value })
@@ -1050,7 +1075,9 @@ export function ProductEditorDialog({
 
           <div className="space-y-2">
             <Label htmlFor="prod-gallery">
-              Gallery Images / Sample Artworks (one URL per line)
+              {form.is_3d_enabled
+                ? 'Additional Sample Artworks for 3D Preview (one URL per line)'
+                : 'Additional Product Gallery Photos (one URL per line, optional)'}
             </Label>
             <Textarea
               id="prod-gallery"

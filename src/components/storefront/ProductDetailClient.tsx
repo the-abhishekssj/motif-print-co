@@ -75,11 +75,12 @@ export function ProductDetailClient({
   const activeDefaultImage = selectedVariant?.image_url || product.image_url;
 
   const combinedGallery = useMemo(() => {
-    const raw = [
-      ...(selectedVariant?.image_url ? [selectedVariant.image_url] : []),
-      product.image_url,
-      ...product.gallery_urls,
-    ];
+    const extraGallery = product.gallery_urls.filter(
+      (url) => url !== product.image_url,
+    );
+    const raw = selectedVariant?.image_url
+      ? [selectedVariant.image_url, ...extraGallery]
+      : [product.image_url, ...extraGallery];
     return Array.from(new Set(raw.filter(Boolean)));
   }, [selectedVariant, product.image_url, product.gallery_urls]);
 
@@ -183,17 +184,17 @@ export function ProductDetailClient({
                             : 'border border-hairline bg-pure text-ink-secondary hover:border-ink/40 hover:text-ink',
                         )}
                       >
-                        {variant.image_url ? (
-                          <span className="relative h-4 w-4 shrink-0 overflow-hidden rounded-pill bg-surface">
-                            <Image
-                              src={variant.image_url}
-                              alt={variant.name}
-                              fill
-                              unoptimized
-                              sizes="20px"
-                              className="object-cover"
-                            />
-                          </span>
+                        {variant.color_hex ? (
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              'h-3.5 w-3.5 shrink-0 rounded-pill border',
+                              isSelected
+                                ? 'border-paper/40'
+                                : 'border-ink/20',
+                            )}
+                            style={{ backgroundColor: variant.color_hex }}
+                          />
                         ) : null}
                         <span>{variant.name}</span>
                         {variant.price_inr !== undefined &&

@@ -29,6 +29,7 @@ export type InquiryStatus = 'new' | 'contacted' | 'archived';
 export interface ProductVariant {
   id: string;
   name: string;
+  color_hex?: string;
   image_url?: string;
   price_inr?: number | null;
 }

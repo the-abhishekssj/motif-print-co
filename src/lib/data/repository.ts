@@ -49,6 +49,23 @@ function isMissingColumnError(err: { code?: string; message?: string } | null): 
   );
 }
 
+function normalizeColorHex(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const withHash = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+  if (/^#[0-9a-fA-F]{6}$/.test(withHash)) {
+    return withHash.toUpperCase();
+  }
+  if (/^#[0-9a-fA-F]{3}$/.test(withHash)) {
+    const r = withHash[1];
+    const g = withHash[2];
+    const b = withHash[3];
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return undefined;
+}
+
 function sanitizeVariants(rawVariants: unknown): ProductVariant[] {
   if (!Array.isArray(rawVariants)) return [];
   const cleaned: ProductVariant[] = [];
@@ -61,6 +78,7 @@ function sanitizeVariants(rawVariants: unknown): ProductVariant[] {
       typeof item.id === 'string' && item.id.trim()
         ? item.id.trim()
         : `var-${crypto.randomUUID().slice(0, 8)}`;
+    const colorHex = normalizeColorHex(item.color_hex);
     const imageUrl =
       typeof item.image_url === 'string' && item.image_url.trim()
         ? item.image_url.trim()
@@ -77,6 +95,7 @@ function sanitizeVariants(rawVariants: unknown): ProductVariant[] {
     cleaned.push({
       id,
       name,
+      ...(colorHex ? { color_hex: colorHex } : {}),
       ...(imageUrl ? { image_url: imageUrl } : {}),
       ...(priceInr !== null ? { price_inr: priceInr } : {}),
     });

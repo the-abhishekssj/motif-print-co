@@ -10,10 +10,14 @@ interface ProductCardProps {
 
 /**
  * Borderless museum-gallery product placard pairing crisp architectural framing
- * with quiet typography, sub-type indicator, variant count, and 3D/photo callout.
+ * with quiet typography, sub-type indicator, color swatch dots, and 3D/photo callout.
  */
 export function ProductCard({ product }: ProductCardProps) {
   const hasVariants = product.has_variants && product.variants.length > 0;
+  const colorSwatches = product.variants
+    .map((v) => v.color_hex)
+    .filter((hex): hex is string => Boolean(hex))
+    .slice(0, 4);
 
   return (
     <Link href={`/products/${product.slug}`} className="group block">
@@ -26,8 +30,21 @@ export function ProductCard({ product }: ProductCardProps) {
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         />
         {hasVariants ? (
-          <span className="absolute left-4 top-4 rounded-pill bg-pure/90 px-3 py-1 text-badge font-medium text-ink shadow-soft backdrop-blur-sm">
-            {formatVariantCount(product.variants.length, product.variant_type)}
+          <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-pill bg-pure/90 px-3 py-1 text-badge font-medium text-ink shadow-soft backdrop-blur-sm">
+            {colorSwatches.length > 0 ? (
+              <span className="flex items-center gap-1" aria-hidden="true">
+                {colorSwatches.map((hex, index) => (
+                  <span
+                    key={`${hex}-${index}`}
+                    className="h-2.5 w-2.5 rounded-pill border border-ink/20"
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </span>
+            ) : null}
+            <span>
+              {formatVariantCount(product.variants.length, product.variant_type)}
+            </span>
           </span>
         ) : null}
         <span className="absolute bottom-4 right-4 rounded-pill bg-pure/90 px-3.5 py-1.5 text-xs font-medium text-ink opacity-0 shadow-soft backdrop-blur-sm transition-all duration-300 group-hover:opacity-100">
