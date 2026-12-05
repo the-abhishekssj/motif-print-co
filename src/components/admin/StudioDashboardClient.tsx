@@ -18,6 +18,10 @@ import { AdminLoginCard } from '@/components/admin/AdminLoginCard';
 import { AnalyticsTab } from '@/components/admin/AnalyticsTab';
 import { InquiriesTab } from '@/components/admin/InquiriesTab';
 import { ProductsTab } from '@/components/admin/ProductsTab';
+import {
+  StudioPageShell,
+  type StudioHeaderProps,
+} from '@/components/admin/StudioPageShell';
 import { StudioSettingsTab } from '@/components/admin/StudioSettingsTab';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -74,6 +78,7 @@ export function StudioDashboardClient({
   const navItems: Array<{
     id: StudioTab;
     label: string;
+    subtitle: string;
     shortLabel: string;
     icon: typeof BarChart3;
     badgeText?: string;
@@ -82,6 +87,8 @@ export function StudioDashboardClient({
     {
       id: 'analytics',
       label: 'Product Analytics',
+      subtitle:
+        'Track product visits, active dwell time, and customer outreach across your catalog.',
       shortLabel: 'Analytics',
       icon: BarChart3,
       needsAttention: schemaPending,
@@ -89,6 +96,8 @@ export function StudioDashboardClient({
     {
       id: 'products',
       label: 'Products',
+      subtitle:
+        'Organize items by Type and Sub-type, configure 3D previews, and manage variants.',
       shortLabel: `Products (${products.length})`,
       icon: Package,
       badgeText: String(products.length),
@@ -97,6 +106,8 @@ export function StudioDashboardClient({
     {
       id: 'inquiries',
       label: 'Inquiries',
+      subtitle:
+        'Filter incoming leads into buckets, reply with branded emails, or reach out on WhatsApp.',
       shortLabel: unreadCount > 0 ? `Inquiries (${unreadCount})` : 'Inquiries',
       icon: Inbox,
       badgeText: unreadCount > 0 ? `${unreadCount} New` : undefined,
@@ -105,6 +116,8 @@ export function StudioDashboardClient({
     {
       id: 'settings',
       label: 'Studio Details',
+      subtitle:
+        'Update walk-in studio address, hours, phone, WhatsApp, and notification status.',
       shortLabel: 'Details',
       icon: Settings,
       needsAttention: schemaPending,
@@ -113,6 +126,14 @@ export function StudioDashboardClient({
 
   const activeNav =
     navItems.find((item) => item.id === activeTab) ?? navItems[0];
+
+  const headerProps: StudioHeaderProps = {
+    title: activeNav.label,
+    subtitle: activeNav.subtitle,
+    email: session.email,
+    onSignOut: signOut,
+    error,
+  };
 
   return (
     <Tabs
@@ -279,48 +300,8 @@ export function StudioDashboardClient({
       </aside>
 
       {/* Main Workspace Canvas */}
-      <div className="min-w-0 flex-1 px-gutter pb-24 pt-6 md:py-10">
+      <div className="min-w-0 flex-1 px-gutter pb-24 pt-0 md:pb-10">
         <div className="mx-auto max-w-studio">
-          {/* Mobile Header */}
-          <header className="mb-6 flex items-center justify-between gap-3 border-b border-hairline pb-4 md:hidden">
-            <div>
-              <h1 className="font-display text-xl font-semibold tracking-tight text-ink">
-                {activeNav.label}
-              </h1>
-              <p className="text-xs text-ink-muted">
-                Motif Studio · {session.email}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/" target="_blank" aria-label="View Storefront">
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={signOut}
-                aria-label="Sign Out"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          </header>
-
-          {/* Desktop Section Header */}
-          <header className="mb-8 hidden items-baseline justify-between border-b border-hairline pb-5 md:flex">
-            <div>
-              <h1 className="font-display text-display-md font-semibold tracking-tight text-ink">
-                {activeNav.label}
-              </h1>
-              <p className="mt-1 text-sm text-ink-secondary">
-                Manage your storefront performance, catalog artwork, client
-                inquiries, and studio details.
-              </p>
-            </div>
-          </header>
-
           {/* Fixed Bottom Mobile Tab Bar */}
           <nav
             aria-label="Mobile studio navigation"
@@ -361,22 +342,19 @@ export function StudioDashboardClient({
             </TabsList>
           </nav>
 
-          {error ? (
-            <div className="mb-6 rounded-subtle border border-studio-danger/25 bg-studio-danger/10 px-4 py-3 text-sm text-studio-danger">
-              {error}
-            </div>
-          ) : null}
-
           <TabsContent value="analytics" className="mt-0">
-            <AnalyticsTab
-              overview={overview}
-              loading={loading}
-              onRefresh={loadDashboardData}
-            />
+            <StudioPageShell {...headerProps}>
+              <AnalyticsTab
+                overview={overview}
+                loading={loading}
+                onRefresh={loadDashboardData}
+              />
+            </StudioPageShell>
           </TabsContent>
 
           <TabsContent value="products" className="mt-0">
             <ProductsTab
+              headerProps={headerProps}
               products={products}
               onSaveProduct={saveProduct}
               onToggleField={toggleProductField}
@@ -387,6 +365,7 @@ export function StudioDashboardClient({
 
           <TabsContent value="inquiries" className="mt-0">
             <InquiriesTab
+              headerProps={headerProps}
               inquiries={inquiries}
               onUpdateStatus={setInquiryStatus}
               onRefresh={loadDashboardData}
@@ -394,11 +373,13 @@ export function StudioDashboardClient({
           </TabsContent>
 
           <TabsContent value="settings" className="mt-0">
-            <StudioSettingsTab
-              settings={settings}
-              storageMode={session.storageMode}
-              onSaveSettings={saveSettings}
-            />
+            <StudioPageShell {...headerProps}>
+              <StudioSettingsTab
+                settings={settings}
+                storageMode={session.storageMode}
+                onSaveSettings={saveSettings}
+              />
+            </StudioPageShell>
           </TabsContent>
         </div>
       </div>

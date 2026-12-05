@@ -29,8 +29,13 @@ import {
 } from '@/components/ui/Select';
 import { VisibilitySwitch } from '@/components/ui/Switch';
 import { ProductEditorDialog } from '@/components/admin/ProductEditorDialog';
+import {
+  StudioPageShell,
+  type StudioHeaderProps,
+} from '@/components/admin/StudioPageShell';
 
 interface ProductsTabProps {
+  headerProps: StudioHeaderProps;
   products: Product[];
   onSaveProduct: (input: ProductInput, existingId?: string) => Promise<Product>;
   onToggleField: (
@@ -46,6 +51,7 @@ interface ProductsTabProps {
  * reviewing 3D status & variants, and editing catalog items.
  */
 export function ProductsTab({
+  headerProps,
   products,
   onSaveProduct,
   onToggleField,
@@ -152,97 +158,87 @@ export function ProductsTab({
     }
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="font-display text-lg font-semibold text-ink">
-            Inventory &amp; Product Catalog
-          </h3>
-          <p className="text-sm text-ink-secondary">
-            Organize items by Type and Sub-type, configure 3D previews, and
-            manage color or size variants.
-          </p>
-        </div>
-
-        <Button type="button" onClick={openNew}>
-          <Plus className="h-4 w-4" />
-          Add New Product
-        </Button>
+  const stickyToolbar = (
+    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="relative w-full lg:w-64">
+        <Search className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Filter products..."
+          aria-label="Filter products by keyword"
+          className="w-full border-b border-hairline bg-transparent py-2 pl-5 pr-6 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+        />
+        {searchQuery ? (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear search filter"
+            className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
       </div>
 
-      {/* Search, Product Type & Sub-type Filter Strip */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="relative w-full lg:w-64">
-          <Search className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter products..."
-            aria-label="Filter products by keyword"
-            className="w-full border-b border-hairline bg-transparent py-2 pl-5 pr-6 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search filter"
-              className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink"
+      <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
+        {hasActiveFilters ? (
+          <span className="text-xs text-ink-muted">
+            Showing {visibleProducts.length} of {products.length}
+          </span>
+        ) : null}
+
+        <div className="w-44">
+          <Select value={typeFilter} onValueChange={handleTypeFilterChange}>
+            <SelectTrigger
+              aria-label="Filter by product type"
+              className="h-9 rounded-pill px-3.5 text-xs"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          ) : null}
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Product Types</SelectItem>
+              {productTypes.map((label) => (
+                <SelectItem key={label} value={label}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
-          {hasActiveFilters ? (
-            <span className="text-xs text-ink-muted">
-              Showing {visibleProducts.length} of {products.length}
-            </span>
-          ) : null}
-
-          <div className="w-48">
-            <Select value={typeFilter} onValueChange={handleTypeFilterChange}>
+        {availableSubtypes.length > 0 ? (
+          <div className="w-44">
+            <Select value={subtypeFilter} onValueChange={setSubtypeFilter}>
               <SelectTrigger
-                aria-label="Filter by product type"
+                aria-label="Filter by sub-type"
                 className="h-9 rounded-pill px-3.5 text-xs"
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Product Types</SelectItem>
-                {productTypes.map((label) => (
-                  <SelectItem key={label} value={label}>
-                    {label}
+                <SelectItem value="all">All Sub-types</SelectItem>
+                {availableSubtypes.map((sub) => (
+                  <SelectItem key={sub} value={sub}>
+                    {sub}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
+        ) : null}
 
-          {availableSubtypes.length > 0 ? (
-            <div className="w-48">
-              <Select value={subtypeFilter} onValueChange={setSubtypeFilter}>
-                <SelectTrigger
-                  aria-label="Filter by sub-type"
-                  className="h-9 rounded-pill px-3.5 text-xs"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Sub-types</SelectItem>
-                  {availableSubtypes.map((sub) => (
-                    <SelectItem key={sub} value={sub}>
-                      {sub}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
-        </div>
+        <Button type="button" size="sm" onClick={openNew}>
+          <Plus className="h-3.5 w-3.5" />
+          Add New Product
+        </Button>
       </div>
+    </div>
+  );
+
+  return (
+    <StudioPageShell {...headerProps} stickyToolbar={stickyToolbar}>
 
       {visibleProducts.length === 0 ? (
         <div className="space-y-3 rounded-subtle border border-hairline bg-pure p-card text-center text-sm text-ink-secondary">
@@ -428,6 +424,6 @@ export function ProductsTab({
           </div>
         </DialogContent>
       </Dialog>
-    </div>
+    </StudioPageShell>
   );
 }

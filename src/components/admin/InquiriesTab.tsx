@@ -14,12 +14,17 @@ import {
 import type { Inquiry, InquiryStatus } from '@/lib/data/types';
 import { cn } from '@/lib/utils/cn';
 import { InquiryReplyDialog } from '@/components/admin/InquiryReplyDialog';
+import {
+  StudioPageShell,
+  type StudioHeaderProps,
+} from '@/components/admin/StudioPageShell';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 
 type InquiryBucket = 'active' | InquiryStatus | 'all';
 
 interface InquiriesTabProps {
+  headerProps: StudioHeaderProps;
   inquiries: Inquiry[];
   onUpdateStatus: (inquiryId: string, status: InquiryStatus) => Promise<void>;
   onRefresh: () => void;
@@ -47,6 +52,7 @@ const BUCKET_LABELS: Record<InquiryBucket, string> = {
  * keyword search, direct WhatsApp outreach, and a branded email reply composer.
  */
 export function InquiriesTab({
+  headerProps,
   inquiries,
   onUpdateStatus,
   onRefresh,
@@ -108,14 +114,6 @@ export function InquiriesTab({
     }
   }
 
-  if (inquiries.length === 0) {
-    return (
-      <div className="rounded-subtle border border-hairline bg-pure p-section-sm text-center text-sm text-ink-secondary">
-        No studio inquiries yet. Customer quote requests will appear here.
-      </div>
-    );
-  }
-
   const bucketOrder: InquiryBucket[] = [
     'active',
     'new',
@@ -124,75 +122,88 @@ export function InquiriesTab({
     'all',
   ];
 
-  return (
-    <div className="space-y-4">
-      {/* Bucket Strip & Keyword Filter */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div
-          role="tablist"
-          aria-label="Filter inquiries by status bucket"
-          className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0"
-        >
-          {bucketOrder.map((key) => {
-            const isSelected = bucket === key;
-            const showDot = key === 'new' && counts.new > 0;
+  if (inquiries.length === 0) {
+    return (
+      <StudioPageShell {...headerProps}>
+        <div className="rounded-subtle border border-hairline bg-pure p-section-sm text-center text-sm text-ink-secondary">
+          No studio inquiries yet. Customer quote requests will appear here.
+        </div>
+      </StudioPageShell>
+    );
+  }
 
-            return (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => setBucket(key)}
+  const stickyToolbar = (
+    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div
+        role="tablist"
+        aria-label="Filter inquiries by status bucket"
+        className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0"
+      >
+        {bucketOrder.map((key) => {
+          const isSelected = bucket === key;
+          const showDot = key === 'new' && counts.new > 0;
+
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setBucket(key)}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1.5 rounded-pill border px-3 py-1.5 text-xs font-medium transition-colors',
+                isSelected
+                  ? 'border-ink bg-ink text-paper'
+                  : 'border-hairline bg-pure text-ink-secondary hover:text-ink',
+              )}
+            >
+              {showDot ? (
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-attention"
+                  aria-hidden="true"
+                />
+              ) : null}
+              <span>{BUCKET_LABELS[key]}</span>
+              <span
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 rounded-pill border px-3 py-1.5 text-xs font-medium transition-colors',
-                  isSelected
-                    ? 'border-ink bg-ink text-paper'
-                    : 'border-hairline bg-pure text-ink-secondary hover:text-ink',
+                  'text-xs',
+                  isSelected ? 'text-paper/75' : 'text-ink-muted',
                 )}
               >
-                {showDot ? (
-                  <span
-                    className="h-1.5 w-1.5 rounded-full bg-attention"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <span>{BUCKET_LABELS[key]}</span>
-                <span
-                  className={cn(
-                    'text-xs',
-                    isSelected ? 'text-paper/75' : 'text-ink-muted',
-                  )}
-                >
-                  {counts[key]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="relative w-full md:w-64">
-          <Search className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Filter inquiries..."
-            aria-label="Filter inquiries by keyword"
-            className="w-full border-b border-hairline bg-transparent py-2 pl-5 pr-6 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label="Clear search filter"
-              className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink"
-            >
-              <X className="h-3.5 w-3.5" />
+                {counts[key]}
+              </span>
             </button>
-          ) : null}
-        </div>
+          );
+        })}
       </div>
+
+      <div className="relative w-full md:w-64">
+        <Search className="pointer-events-none absolute left-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Filter inquiries..."
+          aria-label="Filter inquiries by keyword"
+          className="w-full border-b border-hairline bg-transparent py-2 pl-5 pr-6 text-xs text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none"
+        />
+        {searchQuery ? (
+          <button
+            type="button"
+            onClick={() => setSearchQuery('')}
+            aria-label="Clear search filter"
+            className="absolute right-0 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-ink"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  return (
+    <StudioPageShell {...headerProps} stickyToolbar={stickyToolbar}>
+      <div className="space-y-4">
 
       {/* Empty Bucket / Empty Search State */}
       {visibleInquiries.length === 0 ? (
@@ -402,6 +413,7 @@ export function InquiriesTab({
         }}
         onSent={onRefresh}
       />
-    </div>
+      </div>
+    </StudioPageShell>
   );
 }
