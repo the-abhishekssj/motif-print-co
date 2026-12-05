@@ -14,13 +14,20 @@ import { formatCurrency } from '@/lib/utils/format';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/Dialog';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/Select';
-import { Switch } from '@/components/ui/Switch';
+import { VisibilitySwitch } from '@/components/ui/Switch';
 import { ProductEditorDialog } from '@/components/admin/ProductEditorDialog';
 
 interface ProductsTabProps {
@@ -47,7 +54,9 @@ export function ProductsTab({
 }: ProductsTabProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [subtypeFilter, setSubtypeFilter] = useState<string>('all');
@@ -125,6 +134,22 @@ export function ProductsTab({
   function openEdit(product: Product) {
     setEditingProduct(product);
     setDialogOpen(true);
+  }
+
+  async function handleConfirmDelete() {
+    if (!productToDelete) return;
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await onDeleteProduct(productToDelete.id);
+      setProductToDelete(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Could not delete product.',
+      );
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -294,60 +319,49 @@ export function ProductsTab({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-4 border-t border-hairline pt-3 md:border-t-0 md:pt-0">
-                <label className="flex items-center gap-2 text-xs text-ink-secondary">
-                  <Switch
+              <div className="flex w-full items-center justify-between gap-4 border-t border-hairline pt-3 md:w-auto md:justify-end md:gap-5 md:border-t-0 md:pt-0">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setDeleteError(null);
+                    setProductToDelete(product);
+                  }}
+                  aria-label={`Delete ${product.title}`}
+                  title={`Delete ${product.title}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-studio-danger" />
+                </Button>
+
+                <div className="flex items-center gap-3">
+                  <VisibilitySwitch
                     checked={product.is_published}
                     onCheckedChange={(checked) =>
                       onToggleField(product.id, { is_published: checked })
                     }
+                    aria-label={
+                      product.is_published
+                        ? `Hide ${product.title} from storefront`
+                        : `Publish ${product.title} to storefront`
+                    }
+                    title={
+                      product.is_published
+                        ? 'Visible on storefront (click to hide)'
+                        : 'Hidden from storefront (click to publish)'
+                    }
                   />
-                  {product.is_published ? 'Live' : 'Hidden'}
-                </label>
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => openEdit(product)}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit
-                </Button>
-
-                {confirmDeleteId === product.id ? (
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      variant="danger"
-                      size="sm"
-                      onClick={async () => {
-                        await onDeleteProduct(product.id);
-                        setConfirmDeleteId(null);
-                      }}
-                    >
-                      Confirm
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setConfirmDeleteId(null)}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                ) : (
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    onClick={() => setConfirmDeleteId(product.id)}
-                    aria-label={`Delete ${product.title}`}
+                    onClick={() => openEdit(product)}
                   >
-                    <Trash2 className="h-3.5 w-3.5 text-studio-danger" />
+                    <Pencil className="h-3.5 w-3.5" />
+                    Edit
                   </Button>
-                )}
+                </div>
               </div>
             </div>
           ))}
@@ -362,6 +376,58 @@ export function ProductsTab({
         onSave={onSaveProduct}
         onUploadImage={onUploadImage}
       />
+
+      <Dialog
+        open={Boolean(productToDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setProductToDelete(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete Product</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete{' '}
+              <span className="font-medium text-ink">
+                {productToDelete?.title}
+              </span>
+              ? This permanently removes the product and its engagement stats
+              from your studio catalog.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteError ? (
+            <p className="mb-4 text-xs font-medium text-studio-danger">
+              {deleteError}
+            </p>
+          ) : null}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleting}
+              onClick={() => {
+                setProductToDelete(null);
+                setDeleteError(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={deleting}
+              onClick={handleConfirmDelete}
+            >
+              {deleting ? 'Deleting...' : 'Delete Product'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

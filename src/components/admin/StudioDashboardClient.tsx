@@ -279,15 +279,17 @@ export function StudioDashboardClient({
       </aside>
 
       {/* Main Workspace Canvas */}
-      <div className="min-w-0 flex-1 px-gutter py-6 md:py-10">
+      <div className="min-w-0 flex-1 px-gutter pb-24 pt-6 md:py-10">
         <div className="mx-auto max-w-studio">
           {/* Mobile Header */}
           <header className="mb-6 flex items-center justify-between gap-3 border-b border-hairline pb-4 md:hidden">
             <div>
               <h1 className="font-display text-xl font-semibold tracking-tight text-ink">
-                Motif Studio
+                {activeNav.label}
               </h1>
-              <p className="text-xs text-ink-muted">{session.email}</p>
+              <p className="text-xs text-ink-muted">
+                Motif Studio · {session.email}
+              </p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" asChild>
@@ -319,26 +321,45 @@ export function StudioDashboardClient({
             </div>
           </header>
 
-          {/* Mobile Tab Bar */}
-          <div className="mb-6 md:hidden">
-            <TabsList>
+          {/* Fixed Bottom Mobile Tab Bar */}
+          <nav
+            aria-label="Mobile studio navigation"
+            className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-pure/95 backdrop-blur-md md:hidden"
+          >
+            <TabsList className="grid h-auto w-full grid-cols-4 rounded-none border-0 bg-transparent px-2 py-1.5">
               {navItems.map((item) => {
                 const Icon = item.icon;
+                const mobileLabel =
+                  item.id === 'analytics'
+                    ? 'Analytics'
+                    : item.id === 'products'
+                      ? 'Products'
+                      : item.id === 'inquiries'
+                        ? 'Inquiries'
+                        : 'Details';
                 return (
-                  <TabsTrigger key={item.id} value={item.id}>
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{item.shortLabel}</span>
-                    {item.needsAttention ? (
-                      <span
-                        aria-label="Needs attention"
-                        className="h-2 w-2 shrink-0 rounded-pill bg-attention"
-                      />
-                    ) : null}
+                  <TabsTrigger
+                    key={item.id}
+                    value={item.id}
+                    className="flex-col gap-1 rounded-subtle px-1 py-2"
+                  >
+                    <span className="relative inline-flex">
+                      <Icon className="h-4 w-4 shrink-0" />
+                      {item.needsAttention ? (
+                        <span
+                          aria-label="Needs attention"
+                          className="absolute -right-1.5 -top-1 h-2 w-2 rounded-pill bg-attention"
+                        />
+                      ) : null}
+                    </span>
+                    <span className="text-badge leading-none">
+                      {mobileLabel}
+                    </span>
                   </TabsTrigger>
                 );
               })}
             </TabsList>
-          </div>
+          </nav>
 
           {error ? (
             <div className="mb-6 rounded-subtle border border-studio-danger/25 bg-studio-danger/10 px-4 py-3 text-sm text-studio-danger">
