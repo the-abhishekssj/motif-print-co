@@ -42,7 +42,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
             <Image
               src="/brand/lightTheme.svg"
               alt={settings.studio_name}
-              width={2112}
+              width={2156}
               height={360}
               unoptimized
               className="h-7 w-auto"

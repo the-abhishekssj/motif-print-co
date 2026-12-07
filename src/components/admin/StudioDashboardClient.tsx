@@ -165,7 +165,7 @@ export function StudioDashboardClient({
               <Image
                 src="/brand/lightTheme.svg"
                 alt="Motif Print Co."
-                width={2112}
+                width={2156}
                 height={360}
                 unoptimized
                 priority
