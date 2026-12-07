@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { StudioSettings } from '@/lib/data/types';
 import { buildWhatsAppUrl } from '@/lib/utils/format';
@@ -16,9 +17,18 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
       <div className="mx-auto flex h-header max-w-studio items-center justify-between gap-6 px-gutter">
         <Link
           href="/"
-          className="font-display text-lg font-semibold tracking-tight text-ink transition-opacity hover:opacity-75"
+          aria-label={settings.studio_name}
+          className="inline-flex shrink-0 items-center transition-opacity hover:opacity-75"
         >
-          {settings.studio_name}
+          <Image
+            src="/brand/lightTheme.svg"
+            alt={settings.studio_name}
+            width={2112}
+            height={360}
+            unoptimized
+            priority
+            className="h-7 w-auto sm:h-8"
+          />
         </Link>
 
         <nav

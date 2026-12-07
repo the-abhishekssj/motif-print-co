@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import {
   BarChart3,
@@ -156,9 +157,21 @@ export function StudioDashboardClient({
           )}
         >
           {!sidebarCollapsed ? (
-            <span className="font-display text-base font-semibold tracking-tight text-ink">
-              Motif Studio
-            </span>
+            <Link
+              href="/admin"
+              aria-label="Motif Print Co. Studio Dashboard"
+              className="inline-flex min-w-0 items-center transition-opacity hover:opacity-75"
+            >
+              <Image
+                src="/brand/lightTheme.svg"
+                alt="Motif Print Co."
+                width={2112}
+                height={360}
+                unoptimized
+                priority
+                className="h-5 w-auto"
+              />
+            </Link>
           ) : null}
           <button
             type="button"

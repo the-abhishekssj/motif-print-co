@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { StudioSettings } from '@/lib/data/types';
 import { buildTelUrl, buildWhatsAppUrl } from '@/lib/utils/format';
@@ -33,9 +34,20 @@ export function SiteFooter({ settings }: SiteFooterProps) {
     <footer className="border-t border-hairline bg-surface/55">
       <div className="mx-auto grid max-w-studio gap-12 px-gutter py-section-sm md:grid-cols-12">
         <div className="md:col-span-4">
-          <span className="font-display text-lg font-semibold tracking-tight text-ink">
-            {settings.studio_name}
-          </span>
+          <Link
+            href="/"
+            aria-label={settings.studio_name}
+            className="inline-block transition-opacity hover:opacity-75"
+          >
+            <Image
+              src="/brand/lightTheme.svg"
+              alt={settings.studio_name}
+              width={2112}
+              height={360}
+              unoptimized
+              className="h-7 w-auto"
+            />
+          </Link>
           <p className="mt-3 max-w-prose-studio text-sm leading-relaxed text-ink-secondary">
             {settings.tagline}
           </p>

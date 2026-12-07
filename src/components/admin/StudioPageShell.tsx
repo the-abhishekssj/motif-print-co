@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ExternalLink, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -36,11 +37,20 @@ export function StudioPageShell({
       <div className="sticky top-0 z-30 border-b border-hairline bg-paper/95 pb-3.5 pt-4 backdrop-blur-md md:pb-4 md:pt-8">
         <div className="flex items-start justify-between gap-3">
           <div>
+            <Image
+              src="/brand/lightTheme.svg"
+              alt="Motif Print Co."
+              width={2112}
+              height={360}
+              unoptimized
+              priority
+              className="mb-2 h-4 w-auto md:hidden"
+            />
             <h1 className="font-display text-xl font-semibold tracking-tight text-ink md:text-display-md">
               {title}
             </h1>
             <p className="mt-0.5 text-xs text-ink-muted md:hidden">
-              Motif Studio · {email}
+              {email}
             </p>
             <p className="hidden text-sm text-ink-secondary md:mt-1 md:block">
               {subtitle}

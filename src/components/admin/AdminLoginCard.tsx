@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, Lock, Mail, ShieldAlert } from 'lucide-react';
 import type { AdminAuthMode } from '@/lib/auth/adminSession';
@@ -92,6 +93,15 @@ export function AdminLoginCard({
       ) : (
         <div className="rounded-subtle border border-hairline bg-pure p-card shadow-soft">
           <div className="mb-6 border-b border-hairline pb-5">
+            <Image
+              src="/brand/lightTheme.svg"
+              alt="Motif Print Co."
+              width={2112}
+              height={360}
+              unoptimized
+              priority
+              className="mb-4 h-6 w-auto"
+            />
             <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
               Studio Sign In
             </h1>
