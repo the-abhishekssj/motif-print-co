@@ -136,7 +136,7 @@ export function AnalyticsTab({
 
       {/* Studio KPI Cards — compact 2x2 grid on mobile, 4-across on desktop */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-        <div className="rounded-subtle border border-hairline bg-pure p-3.5 sm:p-card-sm">
+        <div className="rounded-subtle border border-hairline bg-pure p-4 sm:p-card-sm">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
             <span>Product Visits</span>
             <Eye className="h-3.5 w-3.5 text-ink-secondary sm:h-4 sm:w-4" />
@@ -144,12 +144,12 @@ export function AnalyticsTab({
           <p className="mt-2 font-display text-2xl font-semibold text-ink sm:mt-3 sm:text-3xl">
             {overview.total_views}
           </p>
-          <span className="mt-0.5 block text-xs text-ink-muted">
+          <span className="mt-1 block text-xs text-ink-muted">
             {overview.total_products} catalog items
           </span>
         </div>
 
-        <div className="rounded-subtle border border-hairline bg-pure p-3.5 sm:p-card-sm">
+        <div className="rounded-subtle border border-hairline bg-pure p-4 sm:p-card-sm">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
             <span>Avg. Linger</span>
             <Clock className="h-3.5 w-3.5 text-ink-secondary sm:h-4 sm:w-4" />
@@ -157,12 +157,12 @@ export function AnalyticsTab({
           <p className="mt-2 font-display text-2xl font-semibold text-ink sm:mt-3 sm:text-3xl">
             {formatDuration(overview.avg_linger_seconds)}
           </p>
-          <span className="mt-0.5 block text-xs text-ink-muted">
+          <span className="mt-1 block text-xs text-ink-muted">
             Dwell: {formatDuration(overview.total_linger_seconds)}
           </span>
         </div>
 
-        <div className="rounded-subtle border border-hairline bg-pure p-3.5 sm:p-card-sm">
+        <div className="rounded-subtle border border-hairline bg-pure p-4 sm:p-card-sm">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
             <span>Contacts</span>
             <MessageCircle className="h-3.5 w-3.5 text-ink-secondary sm:h-4 sm:w-4" />
@@ -170,13 +170,13 @@ export function AnalyticsTab({
           <p className="mt-2 font-display text-2xl font-semibold text-ink sm:mt-3 sm:text-3xl">
             {overview.total_contact_clicks}
           </p>
-          <span className="mt-0.5 block text-xs text-ink-muted">
+          <span className="mt-1 block text-xs text-ink-muted">
             {overview.new_inquiries} unread{' '}
             {overview.new_inquiries === 1 ? 'inquiry' : 'inquiries'}
           </span>
         </div>
 
-        <div className="rounded-subtle border border-hairline bg-pure p-3.5 sm:p-card-sm">
+        <div className="rounded-subtle border border-hairline bg-pure p-4 sm:p-card-sm">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
             <span>Published</span>
             <Package className="h-3.5 w-3.5 text-ink-secondary sm:h-4 sm:w-4" />
@@ -184,7 +184,7 @@ export function AnalyticsTab({
           <p className="mt-2 font-display text-2xl font-semibold text-ink sm:mt-3 sm:text-3xl">
             {overview.published_products} / {overview.total_products}
           </p>
-          <span className="mt-0.5 block text-xs text-ink-muted">
+          <span className="mt-1 block text-xs text-ink-muted">
             {overview.storage_mode === 'supabase'
               ? 'Supabase Cloud'
               : 'Local Mode'}
@@ -216,7 +216,7 @@ export function AnalyticsTab({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-2.5 md:justify-end">
+        <div className="flex items-center justify-between gap-3 md:justify-end">
           <div className="w-44">
             <Select
               value={sortBy}
@@ -224,7 +224,7 @@ export function AnalyticsTab({
             >
               <SelectTrigger
                 aria-label="Sort analytics"
-                className="h-9 rounded-pill px-3.5 text-xs"
+                className="h-9 rounded-pill px-3 text-xs"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -247,7 +247,7 @@ export function AnalyticsTab({
               disabled={loading}
               aria-label="Refresh analytics"
               title="Refresh analytics"
-              className="inline-flex items-center justify-center p-1.5 text-ink-secondary transition-colors hover:text-ink disabled:opacity-40"
+              className="inline-flex items-center justify-center p-2 text-ink-secondary transition-colors hover:text-ink disabled:opacity-40"
             >
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} />
             </button>
@@ -296,7 +296,7 @@ export function AnalyticsTab({
                   <Link
                     href={`/products/${item.slug}`}
                     target="_blank"
-                    className="mt-1 inline-flex items-start gap-1.5 font-display text-base font-medium leading-snug text-ink hover:underline"
+                    className="mt-1 inline-flex items-start gap-2 font-display text-base font-medium leading-snug text-ink hover:underline"
                   >
                     <span>{item.title}</span>
                     <ExternalLink className="mt-1 h-3.5 w-3.5 shrink-0 text-ink-muted" />
@@ -337,10 +337,10 @@ export function AnalyticsTab({
               <span className="text-xs font-medium text-ink-muted">
                 Outreach
               </span>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={cn(
-                    'rounded-pill px-2.5 py-1 text-xs font-medium',
+                    'rounded-pill px-3 py-1 text-xs font-medium',
                     item.whatsapp_clicks > 0
                       ? 'bg-ink text-paper'
                       : 'bg-surface text-ink-muted',
@@ -350,7 +350,7 @@ export function AnalyticsTab({
                 </span>
                 <span
                   className={cn(
-                    'rounded-pill px-2.5 py-1 text-xs font-medium',
+                    'rounded-pill px-3 py-1 text-xs font-medium',
                     item.call_clicks > 0
                       ? 'bg-ink text-paper'
                       : 'bg-surface text-ink-muted',
@@ -360,7 +360,7 @@ export function AnalyticsTab({
                 </span>
                 <span
                   className={cn(
-                    'rounded-pill px-2.5 py-1 text-xs font-medium',
+                    'rounded-pill px-3 py-1 text-xs font-medium',
                     item.inquiries_count > 0
                       ? 'bg-ink text-paper'
                       : 'bg-surface text-ink-muted',
@@ -380,11 +380,11 @@ export function AnalyticsTab({
           <table className="w-full min-w-max text-left text-sm">
             <thead className="border-b border-hairline bg-surface/65 text-xs font-medium text-ink-secondary">
               <tr>
-                <th className="px-5 py-3.5">Product</th>
-                <th className="px-5 py-3.5">Visits</th>
-                <th className="px-5 py-3.5">Avg. Linger Time</th>
-                <th className="px-5 py-3.5">Total Dwell</th>
-                <th className="px-5 py-3.5">Outreach</th>
+                <th className="px-5 py-3">Product</th>
+                <th className="px-5 py-3">Visits</th>
+                <th className="px-5 py-3">Avg. Linger Time</th>
+                <th className="px-5 py-3">Total Dwell</th>
+                <th className="px-5 py-3">Outreach</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
@@ -394,7 +394,7 @@ export function AnalyticsTab({
                   className="transition-colors hover:bg-surface/35"
                 >
                   <td className="px-5 py-4">
-                    <div className="flex items-center gap-3.5">
+                    <div className="flex items-center gap-4">
                       <div className="relative h-12 w-10 shrink-0 overflow-hidden bg-surface">
                         <Image
                           src={item.image_url}
@@ -408,7 +408,7 @@ export function AnalyticsTab({
                         <Link
                           href={`/products/${item.slug}`}
                           target="_blank"
-                          className="inline-flex items-center gap-1.5 font-display font-medium text-ink hover:underline"
+                          className="inline-flex items-center gap-2 font-display font-medium text-ink hover:underline"
                         >
                           {item.title}
                           <ExternalLink className="h-3 w-3 text-ink-muted" />
@@ -446,7 +446,7 @@ export function AnalyticsTab({
                   </td>
 
                   <td className="px-5 py-4">
-                    <div className="flex flex-wrap gap-1.5 text-xs">
+                    <div className="flex flex-wrap gap-2 text-xs">
                       <Badge variant="muted">WA: {item.whatsapp_clicks}</Badge>
                       <Badge variant="muted">Call: {item.call_clicks}</Badge>
                       <Badge variant="default">

@@ -154,7 +154,7 @@ export function InquiryReplyDialog({
         {sentNotice ? (
           <div className="space-y-4 rounded-subtle bg-surface p-card text-ink">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-studio-success" />
+              <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-studio-success" />
               <div>
                 <h4 className="font-display text-base font-semibold">
                   Branded Reply Sent to {toEmail}
@@ -175,7 +175,7 @@ export function InquiryReplyDialog({
             </Button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-6">
             {/* Quick Template Presets */}
             <div className="space-y-2">
               <span className="block text-xs font-medium text-ink-muted">
@@ -194,7 +194,7 @@ export function InquiryReplyDialog({
                     type="button"
                     onClick={() => applyPreset(item.id)}
                     className={cn(
-                      'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
+                      'rounded-pill px-3 py-2 text-xs font-medium transition-colors',
                       preset === item.id
                         ? 'bg-ink text-paper'
                         : 'border border-hairline bg-paper text-ink-secondary hover:text-ink',

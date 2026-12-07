@@ -34,14 +34,14 @@ export function StudioPageShell({
 }: StudioPageShellProps) {
   return (
     <div>
-      <div className="sticky top-0 z-30 border-b border-hairline bg-paper/95 pb-3.5 pt-4 backdrop-blur-md md:pb-4 md:pt-8">
+      <div className="sticky top-0 z-30 border-b border-hairline bg-paper/95 pb-4 pt-4 backdrop-blur-md md:pb-5 md:pt-8">
         <div className="flex items-start justify-between gap-3">
           <div>
             <Image
               src="/brand/MPCSmall.svg"
               alt="Motif Print Co."
-              width={1460}
-              height={360}
+              width={92}
+              height={32}
               unoptimized
               priority
               className="mb-2 h-6 w-auto md:hidden"
@@ -49,7 +49,7 @@ export function StudioPageShell({
             <h1 className="font-display text-xl font-semibold tracking-tight text-ink md:text-display-md">
               {title}
             </h1>
-            <p className="mt-0.5 text-xs text-ink-muted md:hidden">
+            <p className="mt-1 text-xs text-ink-muted md:hidden">
               {email}
             </p>
             <p className="hidden text-sm text-ink-secondary md:mt-1 md:block">

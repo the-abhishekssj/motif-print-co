@@ -30,7 +30,7 @@ export function ProductCard({ product }: ProductCardProps) {
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         />
         {hasVariants ? (
-          <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-pill bg-pure/90 px-3 py-1 text-badge font-medium text-ink shadow-soft backdrop-blur-sm">
+          <span className="absolute left-4 top-4 inline-flex items-center gap-2 rounded-pill bg-pure/90 px-3 py-1 text-badge font-medium text-ink shadow-soft backdrop-blur-sm">
             {colorSwatches.length > 0 ? (
               <span className="flex items-center gap-1" aria-hidden="true">
                 {colorSwatches.map((hex, index) => (
@@ -47,7 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           </span>
         ) : null}
-        <span className="absolute bottom-4 right-4 rounded-pill bg-pure/90 px-3.5 py-1.5 text-xs font-medium text-ink opacity-0 shadow-soft backdrop-blur-sm transition-all duration-300 group-hover:opacity-100">
+        <span className="absolute bottom-4 right-4 rounded-pill bg-pure/90 px-3 py-2 text-xs font-medium text-ink opacity-0 shadow-soft backdrop-blur-sm transition-all duration-300 group-hover:opacity-100">
           {product.is_3d_enabled ? 'Inspect 3D →' : 'View Product →'}
         </span>
       </div>

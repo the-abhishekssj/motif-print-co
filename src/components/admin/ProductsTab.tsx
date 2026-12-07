@@ -182,52 +182,54 @@ export function ProductsTab({
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
-        {hasActiveFilters ? (
-          <span className="text-xs text-ink-muted">
-            Showing {visibleProducts.length} of {products.length}
-          </span>
-        ) : null}
+      <div className="flex flex-wrap items-center justify-between gap-4 lg:justify-end">
+        <div className="flex flex-wrap items-center gap-2">
+          {hasActiveFilters ? (
+            <span className="text-xs text-ink-muted">
+              Showing {visibleProducts.length} of {products.length}
+            </span>
+          ) : null}
 
-        <div className="w-44">
-          <Select value={typeFilter} onValueChange={handleTypeFilterChange}>
-            <SelectTrigger
-              aria-label="Filter by product type"
-              className="h-9 rounded-pill px-3.5 text-xs"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Product Types</SelectItem>
-              {productTypes.map((label) => (
-                <SelectItem key={label} value={label}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {availableSubtypes.length > 0 ? (
           <div className="w-44">
-            <Select value={subtypeFilter} onValueChange={setSubtypeFilter}>
+            <Select value={typeFilter} onValueChange={handleTypeFilterChange}>
               <SelectTrigger
-                aria-label="Filter by sub-type"
-                className="h-9 rounded-pill px-3.5 text-xs"
+                aria-label="Filter by product type"
+                className="h-9 rounded-pill px-3 text-xs"
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Sub-types</SelectItem>
-                {availableSubtypes.map((sub) => (
-                  <SelectItem key={sub} value={sub}>
-                    {sub}
+                <SelectItem value="all">All Product Types</SelectItem>
+                {productTypes.map((label) => (
+                  <SelectItem key={label} value={label}>
+                    {label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-        ) : null}
+
+          {availableSubtypes.length > 0 ? (
+            <div className="w-44">
+              <Select value={subtypeFilter} onValueChange={setSubtypeFilter}>
+                <SelectTrigger
+                  aria-label="Filter by sub-type"
+                  className="h-9 rounded-pill px-3 text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Sub-types</SelectItem>
+                  {availableSubtypes.map((sub) => (
+                    <SelectItem key={sub} value={sub}>
+                      {sub}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+        </div>
 
         <Button type="button" size="sm" onClick={openNew}>
           <Plus className="h-3.5 w-3.5" />

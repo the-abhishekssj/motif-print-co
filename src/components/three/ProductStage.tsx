@@ -110,7 +110,7 @@ export function ProductStage({
   const stageImage = customPhotoUrl || activeImage;
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-4">
       {/* Main Light Stone Plinth Stage */}
       <div
         className={cn(
@@ -125,7 +125,7 @@ export function ProductStage({
               type="button"
               onClick={() => setViewMode('3d')}
               className={cn(
-                'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
+                'rounded-pill px-3 py-1 text-xs font-medium transition-colors',
                 viewMode === '3d'
                   ? 'bg-ink text-paper'
                   : 'text-ink-secondary hover:text-ink',
@@ -138,7 +138,7 @@ export function ProductStage({
               type="button"
               onClick={() => setViewMode('gallery')}
               className={cn(
-                'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
+                'rounded-pill px-3 py-1 text-xs font-medium transition-colors',
                 viewMode === 'gallery'
                   ? 'bg-ink text-paper'
                   : 'text-ink-secondary hover:text-ink',
@@ -153,7 +153,7 @@ export function ProductStage({
               type="button"
               onClick={() => setViewMode('room')}
               className={cn(
-                'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
+                'rounded-pill px-3 py-1 text-xs font-medium transition-colors',
                 viewMode === 'room'
                   ? 'bg-ink text-paper'
                   : 'text-ink-secondary hover:text-ink',
@@ -167,7 +167,7 @@ export function ProductStage({
             type="button"
             onClick={() => setViewMode('artwork')}
             className={cn(
-              'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-colors',
+              'rounded-pill px-3 py-1 text-xs font-medium transition-colors',
               viewMode === 'artwork'
                 ? 'bg-ink text-paper'
                 : 'text-ink-secondary hover:text-ink',
@@ -183,7 +183,7 @@ export function ProductStage({
             type="button"
             onClick={() => setAutoRotate((prev) => !prev)}
             aria-label={autoRotate ? 'Pause 3D rotation' : 'Play 3D rotation'}
-            className="absolute right-4 top-4 z-20 inline-flex h-9 w-9 items-center justify-center rounded-pill bg-pure/90 text-ink shadow-soft backdrop-blur-md transition-transform hover:scale-105"
+            className="absolute right-4 top-4 z-20 inline-flex h-8 w-8 items-center justify-center rounded-pill bg-pure/90 text-ink shadow-soft backdrop-blur-md transition-transform hover:scale-105"
           >
             {autoRotate ? (
               <Pause className="h-3.5 w-3.5" />
@@ -202,7 +202,7 @@ export function ProductStage({
               autoRotate={autoRotate}
               className="h-full w-full"
             />
-            <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-ink-muted">
+            <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3 text-xs text-ink-muted">
               <span>{MODEL_TYPE_LABELS[modelType]} · Drag to rotate</span>
               {customPhotoUrl ? (
                 <span className="rounded-pill bg-ink px-3 py-1 text-xs font-medium text-paper">
@@ -214,7 +214,7 @@ export function ProductStage({
         ) : null}
 
         {viewMode === 'gallery' ? (
-          <div className="relative h-full w-full p-card">
+          <div className="relative h-full w-full px-8 pb-12 pt-16">
             <div className="relative h-full w-full">
               <Image
                 src={activeImage}
@@ -225,7 +225,7 @@ export function ProductStage({
                 className="object-contain"
               />
             </div>
-            <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-ink-muted">
+            <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between gap-3 text-xs text-ink-muted">
               <span>Studio Product Gallery</span>
               {selectedFinish ? (
                 <span className="rounded-pill bg-pure/90 px-3 py-1 text-xs font-medium text-ink shadow-soft backdrop-blur-sm">
@@ -245,7 +245,7 @@ export function ProductStage({
         ) : null}
 
         {viewMode === 'artwork' ? (
-          <div className="relative h-full w-full p-card">
+          <div className="relative h-full w-full px-8 pb-12 pt-16">
             <div className="relative h-full w-full">
               <Image
                 src={stageImage}
@@ -268,41 +268,47 @@ export function ProductStage({
       </div>
 
       {/* Controls Strip Below Plinth */}
-      <div className="mt-4 flex flex-col items-start gap-3.5">
-        <div className="flex items-center gap-2.5">
-          <span className="text-xs text-ink-muted">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="shrink-0 whitespace-nowrap text-xs text-ink-muted">
             {is3DEnabled ? 'Sample print:' : 'Product views:'}
           </span>
           <div className="flex items-center gap-2">
-            {samples.map((url, idx) => (
-              <button
-                key={`${url}-${idx}`}
-                type="button"
-                onClick={() => {
-                  if (!is3DEnabled) {
-                    setViewMode('gallery');
-                  } else if (customPhotoUrl) {
-                    setCustomPhotoUrl(null);
-                  }
-                  setActiveImage(url);
-                }}
-                aria-label={`Select studio image ${idx + 1}`}
-                className={cn(
-                  'relative h-9 w-9 overflow-hidden rounded-pill transition-all',
-                  activeImage === url && (viewMode === 'gallery' || !customPhotoUrl)
-                    ? 'ring-2 ring-ink ring-offset-2 ring-offset-paper'
-                    : 'opacity-55 hover:opacity-100',
-                )}
-              >
-                <Image
-                  src={url}
-                  alt={`Studio view ${idx + 1}`}
-                  fill
-                  sizes="40px"
-                  className="object-cover"
-                />
-              </button>
-            ))}
+            {samples.map((url, idx) => {
+              const isSelectedSample =
+                activeImage === url && (viewMode === 'gallery' || !customPhotoUrl);
+              return (
+                <button
+                  key={`${url}-${idx}`}
+                  type="button"
+                  onClick={() => {
+                    if (!is3DEnabled) {
+                      setViewMode('gallery');
+                    } else if (customPhotoUrl) {
+                      setCustomPhotoUrl(null);
+                    }
+                    setActiveImage(url);
+                  }}
+                  aria-label={`Select studio image ${idx + 1}`}
+                  className={cn(
+                    'h-9 w-9 shrink-0 rounded-pill border p-1 transition-all',
+                    isSelectedSample
+                      ? 'border-ink opacity-100'
+                      : 'border-transparent opacity-60 hover:opacity-100',
+                  )}
+                >
+                  <span className="relative block h-full w-full overflow-hidden rounded-pill">
+                    <Image
+                      src={url}
+                      alt={`Studio view ${idx + 1}`}
+                      fill
+                      sizes="40px"
+                      className="object-cover"
+                    />
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

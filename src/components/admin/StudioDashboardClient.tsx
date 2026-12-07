@@ -191,7 +191,7 @@ export function StudioDashboardClient({
         {/* Sidebar Navigation Links */}
         <nav
           aria-label="Studio navigation"
-          className="flex-1 space-y-1.5 overflow-y-auto p-3"
+          className="flex-1 space-y-1 overflow-y-auto p-3"
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -209,7 +209,7 @@ export function StudioDashboardClient({
                   'relative flex w-full items-center rounded-subtle text-sm font-medium transition-colors',
                   sidebarCollapsed
                     ? 'h-11 justify-center px-0'
-                    : 'justify-between gap-3 px-3.5 py-2.5',
+                    : 'justify-between gap-3 px-3 py-3',
                   isActive
                     ? 'bg-ink text-paper'
                     : 'text-ink-secondary hover:bg-surface hover:text-ink',
@@ -225,7 +225,7 @@ export function StudioDashboardClient({
                     {item.badgeText ? (
                       <span
                         className={cn(
-                          'rounded-pill px-2 py-0.5 text-xs',
+                          'rounded-pill px-2 py-1 text-xs',
                           isActive
                             ? 'bg-paper/20 text-paper'
                             : 'bg-surface text-ink-secondary',
@@ -244,7 +244,7 @@ export function StudioDashboardClient({
                 ) : item.needsAttention ? (
                   <span
                     aria-label="Needs attention"
-                    className="absolute right-2.5 top-2.5 h-2 w-2 rounded-pill bg-attention"
+                    className="absolute right-2 top-2 h-2 w-2 rounded-pill bg-attention"
                   />
                 ) : null}
               </button>
@@ -255,8 +255,8 @@ export function StudioDashboardClient({
         {/* Sidebar Footer: Account, Storefront & Sign Out */}
         <div className="space-y-3 border-t border-hairline p-3">
           {!sidebarCollapsed ? (
-            <div className="rounded-subtle bg-surface/75 px-3 py-2.5">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="rounded-subtle bg-surface/75 px-3 py-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="default">
                   {session.storageMode === 'supabase'
                     ? 'Supabase'
@@ -274,7 +274,7 @@ export function StudioDashboardClient({
 
           <div
             className={cn(
-              'flex gap-1.5',
+              'flex gap-1',
               sidebarCollapsed ? 'flex-col items-center' : 'flex-col',
             )}
           >
@@ -286,7 +286,7 @@ export function StudioDashboardClient({
                 'inline-flex items-center rounded-subtle text-xs font-medium text-ink-secondary transition-colors hover:bg-surface hover:text-ink',
                 sidebarCollapsed
                   ? 'h-10 w-10 justify-center'
-                  : 'gap-2.5 px-3 py-2',
+                  : 'gap-3 px-3 py-2',
               )}
             >
               <ExternalLink className="h-4 w-4 shrink-0" />
@@ -302,7 +302,7 @@ export function StudioDashboardClient({
                 'inline-flex items-center rounded-subtle text-xs font-medium text-ink-secondary transition-colors hover:bg-surface hover:text-ink',
                 sidebarCollapsed
                   ? 'h-10 w-10 justify-center'
-                  : 'gap-2.5 px-3 py-2 text-left',
+                  : 'gap-3 px-3 py-2 text-left',
               )}
             >
               <LogOut className="h-4 w-4 shrink-0" />
@@ -320,7 +320,7 @@ export function StudioDashboardClient({
             aria-label="Mobile studio navigation"
             className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-pure/95 backdrop-blur-md md:hidden"
           >
-            <TabsList className="grid h-auto w-full grid-cols-4 rounded-none border-0 bg-transparent px-2 py-1.5">
+            <TabsList className="grid h-auto w-full grid-cols-4 rounded-none border-0 bg-transparent px-2 py-2">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const mobileLabel =
@@ -342,7 +342,7 @@ export function StudioDashboardClient({
                       {item.needsAttention ? (
                         <span
                           aria-label="Needs attention"
-                          className="absolute -right-1.5 -top-1 h-2 w-2 rounded-pill bg-attention"
+                          className="absolute -right-1 -top-1 h-2 w-2 rounded-pill bg-attention"
                         />
                       ) : null}
                     </span>

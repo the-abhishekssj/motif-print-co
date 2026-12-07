@@ -24,7 +24,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      'flex h-11 w-full rounded-subtle border border-hairline bg-pure px-3.5 py-2 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-11 w-full rounded-subtle border border-hairline bg-pure px-3 py-2 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
       className,
     )}
     {...props}
@@ -39,7 +39,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'flex min-h-24 w-full rounded-subtle border border-hairline bg-pure px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+      'flex min-h-24 w-full rounded-subtle border border-hairline bg-pure px-3 py-3 text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
       className,
     )}
     {...props}

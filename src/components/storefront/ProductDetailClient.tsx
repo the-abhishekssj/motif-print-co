@@ -117,7 +117,7 @@ export function ProductDetailClient({
         </span>
       </div>
 
-      <div className="grid gap-14 lg:grid-cols-12 lg:items-start">
+      <div className="grid gap-12 lg:grid-cols-12 lg:gap-16 lg:items-start">
         {/* Left Sunlit 3D / Photo Gallery Stage */}
         <div className="lg:col-span-7">
           <AntiGravity preset="float">
@@ -146,7 +146,7 @@ export function ProductDetailClient({
                 </p>
               ) : null}
 
-              <div className="mt-6 flex items-baseline gap-2.5 border-y border-hairline py-4">
+              <div className="mt-6 flex items-baseline gap-3 border-y border-hairline py-4">
                 <span className="font-display text-2xl font-medium text-ink">
                   {formatCurrency(activePrice, 'INR')}
                 </span>
@@ -178,7 +178,7 @@ export function ProductDetailClient({
                         type="button"
                         onClick={() => setSelectedVariantId(variant.id)}
                         className={cn(
-                          'inline-flex items-center gap-2 rounded-pill px-3.5 py-2 text-xs font-medium transition-all',
+                          'inline-flex items-center gap-2 rounded-pill px-3 py-2 text-xs font-medium transition-all',
                           isSelected
                             ? 'bg-ink text-paper'
                             : 'border border-hairline bg-pure text-ink-secondary hover:border-ink/40 hover:text-ink',
@@ -244,33 +244,33 @@ export function ProductDetailClient({
 
             {/* Clean Hairline Spec Rows */}
             <div className="divide-y divide-hairline border-y border-hairline text-sm">
-              <div className="flex justify-between gap-4 py-3.5">
+              <div className="flex justify-between gap-4 py-3">
                 <span className="text-ink-muted">Product Type</span>
                 <span className="text-right text-ink">
                   {product.product_type}
                 </span>
               </div>
               {product.has_subtype && product.product_subtype ? (
-                <div className="flex justify-between gap-4 py-3.5">
+                <div className="flex justify-between gap-4 py-3">
                   <span className="text-ink-muted">Sub-type</span>
                   <span className="text-right text-ink">
                     {product.product_subtype}
                   </span>
                 </div>
               ) : null}
-              <div className="flex justify-between gap-4 py-3.5">
+              <div className="flex justify-between gap-4 py-3">
                 <span className="text-ink-muted">Dimensions</span>
                 <span className="text-right text-ink">
                   {product.dimensions || 'Custom to order'}
                 </span>
               </div>
-              <div className="flex justify-between gap-4 py-3.5">
+              <div className="flex justify-between gap-4 py-3">
                 <span className="text-ink-muted">Material</span>
                 <span className="text-right text-ink">
                   {product.material_spec || 'Archival studio grade'}
                 </span>
               </div>
-              <div className="flex justify-between gap-4 py-3.5">
+              <div className="flex justify-between gap-4 py-3">
                 <span className="text-ink-muted">Preview</span>
                 <span className="text-right text-ink">
                   {product.is_3d_enabled
@@ -352,7 +352,7 @@ export function ProductDetailClient({
               View All
             </Link>
           </div>
-          <div className="grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
             {relatedProducts.map((item) => (
               <ProductCard key={item.id} product={item} />
             ))}

@@ -137,7 +137,7 @@ export function InquiriesTab({
       <div
         role="tablist"
         aria-label="Filter inquiries by status bucket"
-        className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0"
+        className="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0"
       >
         {bucketOrder.map((key) => {
           const isSelected = bucket === key;
@@ -151,7 +151,7 @@ export function InquiriesTab({
               aria-selected={isSelected}
               onClick={() => setBucket(key)}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-pill border px-3 py-1.5 text-xs font-medium transition-colors',
+                'inline-flex shrink-0 items-center gap-2 rounded-pill border px-3 py-2 text-xs font-medium transition-colors',
                 isSelected
                   ? 'border-ink bg-ink text-paper'
                   : 'border-hairline bg-pure text-ink-secondary hover:text-ink',
@@ -383,7 +383,7 @@ export function InquiriesTab({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-medium text-ink underline underline-offset-4 hover:opacity-70"
+                    className="inline-flex items-center gap-2 font-medium text-ink underline underline-offset-4 hover:opacity-70"
                   >
                     <MessageCircle className="h-3.5 w-3.5" />
                     Reply on WhatsApp →

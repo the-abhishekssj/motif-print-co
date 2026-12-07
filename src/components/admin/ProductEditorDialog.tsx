@@ -472,7 +472,7 @@ export function ProductEditorDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Hidden shared uploader for variant rows */}
           <input
             ref={variantFileInputRef}
@@ -604,12 +604,12 @@ export function ProductEditorDialog({
                 <p className="text-xs font-semibold text-ink">
                   Product Sub-type
                 </p>
-                <p className="mt-0.5 text-xs text-ink-secondary">
+                <p className="mt-1 text-xs text-ink-secondary">
                   Segregate styles under {form.product_type || 'this type'} (e.g.
                   Heart Handle, Two-Tone, Gold Handle, Black Patch, Frosted).
                 </p>
               </div>
-              <label className="flex items-center gap-2.5 text-xs font-medium text-ink">
+              <label className="flex items-center gap-3 text-xs font-medium text-ink">
                 <Switch
                   checked={Boolean(form.has_subtype)}
                   onCheckedChange={handleToggleSubtype}
@@ -619,7 +619,7 @@ export function ProductEditorDialog({
             </div>
 
             {form.has_subtype ? (
-              <div className="space-y-2 border-t border-hairline pt-3">
+              <div className="space-y-2 border-t border-hairline pt-4">
                 <div className="flex items-center justify-between gap-2">
                   <Label htmlFor="prod-subtype-input">Sub-type Name</Label>
                   {showCustomSubtypeInput && availableSubtypes.length > 0 ? (
@@ -680,13 +680,13 @@ export function ProductEditorDialog({
                 <p className="text-xs font-semibold text-ink">
                   Interactive 3D Preview
                 </p>
-                <p className="mt-0.5 text-xs text-ink-secondary">
+                <p className="mt-1 text-xs text-ink-secondary">
                   {form.is_3d_enabled
                     ? 'Customer photos wrap live onto the selected 3D model shape.'
                     : '3D canvas off — visitors see Product Photos and a 2D "Try Your Own Photo" preview.'}
                 </p>
               </div>
-              <label className="flex items-center gap-2.5 text-xs font-medium text-ink">
+              <label className="flex items-center gap-3 text-xs font-medium text-ink">
                 <Switch
                   checked={Boolean(form.is_3d_enabled)}
                   onCheckedChange={(checked) =>
@@ -698,7 +698,7 @@ export function ProductEditorDialog({
             </div>
 
             {form.is_3d_enabled ? (
-              <div className="space-y-2 border-t border-hairline pt-3">
+              <div className="space-y-2 border-t border-hairline pt-4">
                 <Label>3D Preview Model Shape</Label>
                 <Select
                   value={form.model_type}
@@ -728,12 +728,12 @@ export function ProductEditorDialog({
                 <p className="text-xs font-semibold text-ink">
                   Product Variants
                 </p>
-                <p className="mt-0.5 text-xs text-ink-secondary">
+                <p className="mt-1 text-xs text-ink-secondary">
                   Offer selectable options like Colors, Sizes, or Finishes with
                   their own photo and optional price.
                 </p>
               </div>
-              <label className="flex items-center gap-2.5 text-xs font-medium text-ink">
+              <label className="flex items-center gap-3 text-xs font-medium text-ink">
                 <Switch
                   checked={Boolean(form.has_variants)}
                   onCheckedChange={handleToggleVariants}
@@ -743,7 +743,7 @@ export function ProductEditorDialog({
             </div>
 
             {form.has_variants ? (
-              <div className="space-y-4 border-t border-hairline pt-3">
+              <div className="space-y-4 border-t border-hairline pt-4">
                 <div className="space-y-2 sm:max-w-xs">
                   <div className="flex items-center justify-between gap-2">
                     <Label htmlFor="prod-variant-type">Variation Type</Label>
@@ -797,14 +797,14 @@ export function ProductEditorDialog({
                 </div>
 
                 {/* Variant Option Rows */}
-                <div className="space-y-2.5">
+                <div className="space-y-3">
                   <Label>
                     Available {form.variant_type || 'Variant'} Options
                   </Label>
                   {(form.variants ?? []).map((variant, index) => (
                     <div
                       key={variant.id}
-                      className="space-y-2.5 rounded-subtle border border-hairline bg-pure p-3"
+                      className="space-y-3 rounded-subtle border border-hairline bg-pure p-3"
                     >
                       {/* Sub-row 1: Figma Color Swatch Picker, Variant Name, Price, Remove */}
                       <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
@@ -863,7 +863,7 @@ export function ProductEditorDialog({
                       </div>
 
                       {/* Sub-row 2: Dedicated Product Photo URL & Upload for this Variant */}
-                      <div className="flex items-center gap-2 border-t border-hairline/60 pt-2.5">
+                      <div className="flex items-center gap-2 border-t border-hairline/60 pt-3">
                         <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-subtle border border-hairline bg-surface">
                           {variant.image_url ? (
                             <Image
@@ -1097,9 +1097,9 @@ export function ProductEditorDialog({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline pt-6">
             <div className="flex flex-wrap items-center gap-6">
-              <label className="flex items-center gap-2.5 text-xs font-medium text-ink">
+              <label className="flex items-center gap-3 text-xs font-medium text-ink">
                 <Switch
                   checked={form.is_published}
                   onCheckedChange={(checked) =>
@@ -1108,7 +1108,7 @@ export function ProductEditorDialog({
                 />
                 Published
               </label>
-              <label className="flex items-center gap-2.5 text-xs font-medium text-ink">
+              <label className="flex items-center gap-3 text-xs font-medium text-ink">
                 <Switch
                   checked={form.is_featured}
                   onCheckedChange={(checked) =>

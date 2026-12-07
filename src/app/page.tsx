@@ -30,20 +30,20 @@ export default async function HomePage() {
 
       <main className="flex-1">
         {/* Spacious Monochrome Editorial Hero */}
-        <section className="mx-auto grid min-h-[82vh] max-w-studio items-center gap-12 px-gutter py-section-sm lg:grid-cols-12">
-          <div className="space-y-8 lg:col-span-5">
+        <section className="mx-auto grid min-h-[78vh] max-w-studio items-center gap-12 px-gutter py-section-sm lg:grid-cols-12 lg:gap-16 xl:gap-24">
+          <div className="lg:col-span-6">
             <AntiGravity preset="fade-up">
               <h1 className="font-display text-display-xl font-medium tracking-tight text-ink">
                 Photographs, given physical permanence.
               </h1>
 
-              <p className="mt-6 max-w-prose-studio text-base leading-relaxed text-ink-secondary sm:text-lg">
+              <p className="mt-6 max-w-lg text-base leading-relaxed text-ink-secondary sm:text-lg">
                 {settings.studio_name} prints your personal photography onto
                 museum cotton rag frames, textured canvases, ceramic mugs,
                 frosted mason jars, flasks, apparel, and optical acrylics.
               </p>
 
-              <div className="mt-10 grid w-full grid-cols-2 gap-3">
+              <div className="mt-8 grid w-full max-w-md grid-cols-2 gap-3">
                 <Button variant="primary" size="lg" className="w-full" asChild>
                   <Link href="#catalog">Explore</Link>
                 </Button>
@@ -54,8 +54,12 @@ export default async function HomePage() {
             </AntiGravity>
           </div>
 
-          <div className="lg:col-span-7">
-            <AntiGravity preset="float" delay={0.08}>
+          <div className="lg:col-span-6">
+            <AntiGravity
+              preset="float"
+              delay={0.08}
+              className="w-full lg:ml-auto lg:max-w-lg"
+            >
               {heroProduct ? (
                 <ProductStage
                   title={heroProduct.title}
@@ -64,6 +68,7 @@ export default async function HomePage() {
                   defaultImageUrl={heroProduct.image_url}
                   galleryUrls={heroProduct.gallery_urls}
                   selectedFinish={heroProduct.finishes[0]}
+                  compact
                 />
               ) : null}
             </AntiGravity>
@@ -88,7 +93,7 @@ export default async function HomePage() {
             />
           </AntiGravity>
 
-          <div className="grid gap-14 lg:grid-cols-12">
+          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16 xl:gap-20">
             <AntiGravity preset="fade-up" className="lg:col-span-5">
               <div className="space-y-8 border-t border-hairline pt-8">
                 <div>
@@ -117,7 +122,7 @@ export default async function HomePage() {
                   </a>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-5 pt-2">
+                <div className="flex flex-wrap items-center gap-4 pt-2">
                   <Button variant="outline" asChild>
                     <a
                       href={buildWhatsAppUrl({ phone: settings.whatsapp_number })}

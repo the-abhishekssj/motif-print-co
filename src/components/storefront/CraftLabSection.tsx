@@ -52,7 +52,7 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
           />
         </AntiGravity>
 
-        <div className="grid gap-14 lg:grid-cols-12 lg:items-start">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16 lg:items-start">
           {/* Clean Hairline Typographic Index */}
           <div className="divide-y divide-hairline border-t border-hairline lg:col-span-5">
             {interactiveProducts.map((item) => {
@@ -66,42 +66,48 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
                     setSelectedFinish(item.finishes[0]);
                   }}
                   className={cn(
-                    'group flex w-full items-center justify-between gap-4 py-5 text-left transition-colors',
+                    'group flex w-full items-start gap-3 py-5 text-left transition-colors',
                     isSelected ? 'text-ink' : 'text-ink-muted hover:text-ink',
                   )}
                 >
-                  <div className="flex items-center gap-3.5">
+                  <span className="flex h-7 shrink-0 items-center">
                     <span
                       className={cn(
                         'h-2 w-2 rounded-pill transition-all',
-                        isSelected ? 'bg-ink scale-100' : 'bg-transparent scale-0',
+                        isSelected
+                          ? 'scale-100 bg-ink'
+                          : 'scale-0 bg-transparent',
                       )}
                     />
-                    <div>
-                      <span className="block font-display text-lg font-medium tracking-tight">
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="font-display text-lg font-medium tracking-tight">
                         {item.title}
                       </span>
-                      <span className="mt-0.5 block text-xs text-ink-muted">
-                        {item.product_type}
-                        {item.has_subtype && item.product_subtype
-                          ? ` · ${item.product_subtype}`
-                          : ''}
-                      </span>
-                    </div>
-                  </div>
 
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-medium">
-                      {formatCurrency(item.starting_price_inr, 'INR')}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="text-sm font-medium">
+                          {formatCurrency(item.starting_price_inr, 'INR')}
+                        </span>
+                        <ArrowRight
+                          className={cn(
+                            'h-4 w-4 transition-transform duration-200',
+                            isSelected
+                              ? 'translate-x-0 text-ink'
+                              : '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60',
+                          )}
+                        />
+                      </div>
+                    </div>
+
+                    <span className="mt-1 block text-xs text-ink-muted">
+                      {item.product_type}
+                      {item.has_subtype && item.product_subtype
+                        ? ` · ${item.product_subtype}`
+                        : ''}
                     </span>
-                    <ArrowRight
-                      className={cn(
-                        'h-4 w-4 transition-transform duration-200',
-                        isSelected
-                          ? 'translate-x-0 text-ink'
-                          : '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60',
-                      )}
-                    />
                   </div>
                 </button>
               );
@@ -128,7 +134,7 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
                     type="button"
                     onClick={() => setSelectedFinish(finish)}
                     className={cn(
-                      'rounded-pill px-3.5 py-1.5 text-xs font-medium transition-all',
+                      'rounded-pill px-3 py-2 text-xs font-medium transition-all',
                       activeFinish === finish
                         ? 'bg-ink text-paper'
                         : 'border border-hairline bg-pure text-ink-secondary hover:border-ink/40 hover:text-ink',

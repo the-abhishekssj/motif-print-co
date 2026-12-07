@@ -25,10 +25,10 @@
   --text-label-tech: 0.75rem;
   --text-badge: 0.625rem;
 
-  /* Deliberate Architectural Spacing & Layout Tokens */
-  --space-gutter: clamp(1.5rem, 4vw, 3.5rem);
-  --space-section: clamp(5.5rem, 10vw, 9rem);
-  --space-section-sm: clamp(3.5rem, 6vw, 5.5rem);
+  /* Deliberate Architectural Spacing & Layout Tokens (4/8 progression) */
+  --space-gutter: clamp(1.5rem, 4vw, 3rem);
+  --space-section: clamp(4rem, 8vw, 6rem);
+  --space-section-sm: clamp(3rem, 6vw, 4rem);
   --space-card: 2rem;
   --space-card-sm: 1.25rem;
   --size-header: 5rem;

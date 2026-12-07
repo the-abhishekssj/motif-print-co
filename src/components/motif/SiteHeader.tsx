@@ -23,8 +23,8 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
           <Image
             src="/brand/MPCSmall.svg"
             alt={settings.studio_name}
-            width={1460}
-            height={360}
+            width={92}
+            height={32}
             unoptimized
             priority
             className="h-8 w-auto sm:hidden"

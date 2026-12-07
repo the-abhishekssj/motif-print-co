@@ -75,7 +75,7 @@ export function InquiryForm({
     return (
       <div className="rounded-subtle border border-hairline bg-surface p-card text-ink">
         <div className="flex items-start gap-3">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-studio-success" />
+          <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-studio-success" />
           <div>
             <h4 className="font-display text-base font-semibold">
               Inquiry Sent to the Studio
@@ -87,7 +87,7 @@ export function InquiryForm({
               type="button"
               variant="outline"
               size="sm"
-              className="mt-5"
+              className="mt-4"
               onClick={() => setSubmitted(false)}
             >
               Send Another Message
@@ -99,15 +99,15 @@ export function InquiryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-6">
       {productTitle ? (
-        <p className="rounded-subtle bg-surface px-4 py-2.5 text-xs text-ink-secondary">
+        <p className="rounded-subtle bg-surface px-4 py-2 text-xs text-ink-secondary">
           Item: <span className="font-medium text-ink">{productTitle}</span>
           {preferredFinish ? ` · ${preferredFinish}` : ''}
         </p>
       ) : null}
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="inquiry-name">Your Name</Label>
           <Input

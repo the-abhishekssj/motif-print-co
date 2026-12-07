@@ -296,7 +296,7 @@ export function ColorPickerField({
         <div
           role="dialog"
           aria-label="Color swatch picker"
-          className="absolute left-0 top-11 z-50 w-64 space-y-3 rounded-subtle border border-hairline bg-pure p-3 shadow-elevated"
+          className="absolute left-0 top-10 z-50 w-64 space-y-3 rounded-subtle border border-hairline bg-pure p-3 shadow-elevated"
         >
           {/* 2D Saturation / Brightness Spectrum Area */}
           <div
@@ -351,14 +351,14 @@ export function ColorPickerField({
           </div>
 
           {/* Hex Input, Eyedropper & Clear */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <input
               type="text"
               value={hexDraft}
               onChange={(e) => handleHexInput(e.target.value)}
               placeholder="Hex code"
               aria-label="Hex color code"
-              className="h-8 w-full rounded-subtle border border-hairline bg-surface/50 px-2.5 font-mono text-xs uppercase text-ink placeholder:text-ink-muted focus:border-ink focus:bg-pure focus:outline-none"
+              className="h-8 w-full rounded-subtle border border-hairline bg-surface/50 px-3 font-mono text-xs uppercase text-ink placeholder:text-ink-muted focus:border-ink focus:bg-pure focus:outline-none"
             />
             {supportsEyeDropper ? (
               <button
@@ -388,7 +388,7 @@ export function ColorPickerField({
           </div>
 
           {/* Curated Studio Ceramic & Object Swatches */}
-          <div className="grid grid-cols-5 gap-1.5 border-t border-hairline pt-2.5">
+          <div className="grid grid-cols-5 gap-2 border-t border-hairline pt-3">
             {QUICK_SWATCH_RGB.map((preset) => {
               const presetHex = rgbToHex(...preset.rgb);
               const isSelected = value.toUpperCase() === presetHex;

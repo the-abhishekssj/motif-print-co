@@ -200,7 +200,7 @@ export function StudioSettingsTab({
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
           {savedNotice ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-studio-success">
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-studio-success">
               <CheckCircle2 className="h-4 w-4" />
               Studio details saved
             </span>
@@ -267,7 +267,7 @@ export function StudioSettingsTab({
         {/* Resend Email Alert Diagnostics */}
         <div className="mt-4 space-y-3 border-t border-hairline pt-5">
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-ink-muted">
               <Mail className="h-3.5 w-3.5" /> Email Alerts (Resend)
             </span>
             {emailStatus?.apiKeyConfigured ? (

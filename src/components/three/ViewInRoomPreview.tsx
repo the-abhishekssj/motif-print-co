@@ -39,8 +39,8 @@ export function ViewInRoomPreview({
   const isWide = aspectRatio >= 1.1;
 
   return (
-    <div className="relative flex h-full w-full flex-col justify-between bg-surface p-card">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="relative flex h-full w-full flex-col justify-between bg-surface px-8 pb-6 pt-16">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <span className="text-xs font-medium text-ink-secondary">
           Wall Scale Reference · 2.4m Gallery Elevation
         </span>
@@ -107,7 +107,7 @@ export function ViewInRoomPreview({
 
         {/* Minimal Gallery Plinth / Credenza Reference */}
         <div className="mt-6 flex w-full max-w-md flex-col items-center">
-          <div className="h-2.5 w-full bg-hairline" />
+          <div className="h-2 w-full bg-hairline" />
           <div className="grid w-11/12 grid-cols-3 gap-1 border-x border-b border-hairline bg-paper p-2">
             <div className="h-12 bg-surface" />
             <div className="h-12 bg-surface" />

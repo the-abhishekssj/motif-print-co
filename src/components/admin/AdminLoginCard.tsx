@@ -50,7 +50,7 @@ export function AdminLoginCard({
       {authMode === 'unconfigured' ? (
         <div className="rounded-subtle border border-hairline bg-pure p-card shadow-soft">
           <div className="flex items-start gap-3 border-b border-hairline pb-4">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-studio-warning" />
+            <ShieldAlert className="mt-1 h-5 w-5 shrink-0 text-studio-warning" />
             <div>
               <h1 className="font-display text-xl font-semibold tracking-tight text-ink">
                 Studio Auth Not Configured
@@ -62,7 +62,7 @@ export function AdminLoginCard({
             </div>
           </div>
 
-          <div className="mt-5 space-y-4 text-xs leading-relaxed text-ink-secondary">
+          <div className="mt-6 space-y-4 text-xs leading-relaxed text-ink-secondary">
             <div>
               <span className="block font-medium text-ink">
                 Option 1 — Supabase Auth (Recommended for Live Site)
@@ -92,7 +92,7 @@ export function AdminLoginCard({
         </div>
       ) : (
         <div className="rounded-subtle border border-hairline bg-pure p-card shadow-soft">
-          <div className="mb-6 border-b border-hairline pb-5">
+          <div className="mb-6 border-b border-hairline pb-6">
             <Image
               src="/brand/lightTheme.svg"
               alt="Motif Print Co."
@@ -105,7 +105,7 @@ export function AdminLoginCard({
             <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
               Studio Sign In
             </h1>
-            <p className="mt-1.5 text-sm text-ink-secondary">
+            <p className="mt-2 text-sm text-ink-secondary">
               {authMode === 'supabase'
                 ? 'Sign in with your authorized studio Supabase account.'
                 : 'Sign in with your configured studio administrator credentials.'}
@@ -116,7 +116,7 @@ export function AdminLoginCard({
             <div className="space-y-2">
               <Label htmlFor="studio-email">Admin Email</Label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                 <Input
                   id="studio-email"
                   type="email"
@@ -133,7 +133,7 @@ export function AdminLoginCard({
             <div className="space-y-2">
               <Label htmlFor="studio-password">Password</Label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
                 <Input
                   id="studio-password"
                   type="password"

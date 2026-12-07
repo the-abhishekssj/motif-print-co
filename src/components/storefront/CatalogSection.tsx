@@ -52,7 +52,7 @@ export function CatalogSection({ products }: CatalogSectionProps) {
 
       {/* Primary Product Type Strip + Contextual Sub-type Row */}
       <AntiGravity preset="fade-up" delay={0.04}>
-        <div className="mb-14 space-y-4">
+        <div className="mb-12 space-y-4">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="flex flex-wrap items-center gap-2">
               {typeTabs.map((tab) => {
@@ -112,7 +112,7 @@ export function CatalogSection({ products }: CatalogSectionProps) {
                 type="button"
                 onClick={() => setProductSubtype('all')}
                 className={cn(
-                  'rounded-pill border px-3.5 py-1.5 text-xs font-medium transition-all',
+                  'rounded-pill border px-3 py-1 text-xs font-medium transition-all',
                   filters.productSubtype === 'all'
                     ? 'border-ink bg-ink text-paper'
                     : 'border-hairline bg-pure text-ink-secondary hover:border-ink/40 hover:text-ink',
@@ -129,7 +129,7 @@ export function CatalogSection({ products }: CatalogSectionProps) {
                     type="button"
                     onClick={() => setProductSubtype(sub)}
                     className={cn(
-                      'rounded-pill border px-3.5 py-1.5 text-xs font-medium transition-all',
+                      'rounded-pill border px-3 py-1 text-xs font-medium transition-all',
                       isSelected
                         ? 'border-ink bg-ink text-paper'
                         : 'border-hairline bg-pure text-ink-secondary hover:border-ink/40 hover:text-ink',

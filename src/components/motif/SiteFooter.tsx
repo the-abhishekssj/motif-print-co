@@ -69,21 +69,23 @@ export function SiteFooter({ settings }: SiteFooterProps) {
           </div>
         </div>
 
-        <div className="space-y-2.5 text-sm text-ink-secondary md:col-span-3">
+        <div className="space-y-3 text-sm text-ink-secondary md:col-span-3">
           <span className="block font-medium text-ink">Visit the Workshop</span>
-          <p>{settings.address}</p>
-          <p>{settings.hours}</p>
-          <a
-            href={settings.maps_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block pt-1 font-medium text-ink underline underline-offset-4 hover:opacity-70"
-          >
-            Directions on Maps →
-          </a>
+          <div className="space-y-2">
+            <p>{settings.address}</p>
+            <p>{settings.hours}</p>
+            <a
+              href={settings.maps_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block pt-1 font-medium text-ink underline underline-offset-4 hover:opacity-70"
+            >
+              Directions on Maps →
+            </a>
+          </div>
         </div>
 
-        <div className="space-y-2.5 text-sm text-ink-secondary md:col-span-3">
+        <div className="space-y-3 text-sm text-ink-secondary md:col-span-3">
           <span className="block font-medium text-ink">Directory</span>
           <ul className="space-y-2">
             <li>
@@ -110,7 +112,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
             href={settings.instagram_url || 'https://www.instagram.com/motifprintco.in/'}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2.5 text-ink transition-opacity hover:opacity-65"
+            className="inline-flex items-center gap-2 text-ink transition-opacity hover:opacity-65"
           >
             <InstagramIcon className="h-5 w-5 shrink-0" />
             <span>{settings.instagram_handle || '@motifprintco'}</span>
