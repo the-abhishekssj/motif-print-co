@@ -40,12 +40,12 @@ export function SiteFooter({ settings }: SiteFooterProps) {
             className="inline-block transition-opacity hover:opacity-75"
           >
             <Image
-              src="/brand/lightTheme.svg"
+              src="/brand/Light.svg"
               alt={settings.studio_name}
-              width={2156}
-              height={360}
+              width={100}
+              height={40}
               unoptimized
-              className="h-7 w-auto"
+              className="h-16 w-auto"
             />
           </Link>
           <p className="mt-3 max-w-prose-studio text-sm leading-relaxed text-ink-secondary">

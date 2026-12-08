@@ -5,6 +5,9 @@ export const metadata: Metadata = {
   title: 'Motif Print Co. — Custom Photo Printing, Framing & 3D Studio',
   description:
     'Bespoke photography printing on archival cotton rag frames, textured canvases, ceramic mugs, mason jars, insulated flasks, apparel, and optical acrylic objects.',
+  icons: {
+    icon: [{ url: '/brand/thumbnail.svg', type: 'image/svg+xml' }],
+  },
 };
 
 export default function RootLayout({

@@ -38,13 +38,13 @@ export function StudioPageShell({
         <div className="flex items-start justify-between gap-3">
           <div>
             <Image
-              src="/brand/MPCSmall.svg"
+              src="/brand/Light.svg"
               alt="Motif Print Co."
-              width={92}
-              height={32}
+              width={100}
+              height={40}
               unoptimized
               priority
-              className="mb-2 h-6 w-auto md:hidden"
+              className="mb-2 h-10 w-auto md:hidden"
             />
             <h1 className="font-display text-xl font-semibold tracking-tight text-ink md:text-display-md">
               {title}

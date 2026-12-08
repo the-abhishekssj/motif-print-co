@@ -21,22 +21,13 @@ export function SiteHeader({ settings }: SiteHeaderProps) {
           className="inline-flex shrink-0 items-center transition-opacity hover:opacity-75"
         >
           <Image
-            src="/brand/MPCSmall.svg"
+            src="/brand/Light.svg"
             alt={settings.studio_name}
-            width={92}
-            height={32}
+            width={100}
+            height={40}
             unoptimized
             priority
-            className="h-8 w-auto sm:hidden"
-          />
-          <Image
-            src="/brand/lightTheme.svg"
-            alt={settings.studio_name}
-            width={2156}
-            height={360}
-            unoptimized
-            priority
-            className="hidden h-8 w-auto sm:block"
+            className="h-12 w-auto sm:h-16"
           />
         </Link>
 

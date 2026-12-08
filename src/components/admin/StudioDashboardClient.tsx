@@ -163,13 +163,13 @@ export function StudioDashboardClient({
               className="inline-flex min-w-0 items-center transition-opacity hover:opacity-75"
             >
               <Image
-                src="/brand/lightTheme.svg"
+                src="/brand/Light.svg"
                 alt="Motif Print Co."
-                width={2156}
-                height={360}
+                width={100}
+                height={40}
                 unoptimized
                 priority
-                className="h-5 w-auto"
+                className="h-12 w-auto"
               />
             </Link>
           ) : null}

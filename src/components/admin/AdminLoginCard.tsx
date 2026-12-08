@@ -94,13 +94,13 @@ export function AdminLoginCard({
         <div className="rounded-subtle border border-hairline bg-pure p-card shadow-soft">
           <div className="mb-6 border-b border-hairline pb-6">
             <Image
-              src="/brand/lightTheme.svg"
+              src="/brand/Light.svg"
               alt="Motif Print Co."
-              width={2156}
-              height={360}
+              width={100}
+              height={40}
               unoptimized
               priority
-              className="mb-4 h-6 w-auto"
+              className="mb-4 h-12 w-auto"
             />
             <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
               Studio Sign In
