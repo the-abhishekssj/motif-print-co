@@ -7,6 +7,10 @@ import {
   recordProductEvent,
 } from '@/lib/data/repository';
 import { sendInquiryEmail } from '@/lib/notifications/sendInquiryEmail';
+import {
+  validateCustomerName,
+  validateInquiryContact,
+} from '@/lib/utils/validation';
 
 export async function GET() {
   try {
@@ -35,20 +39,19 @@ export async function POST(request: NextRequest) {
       session_id?: string;
     };
 
-    if (!body.customer_name?.trim() || !body.customer_contact?.trim()) {
-      return NextResponse.json(
-        { error: 'Please share your name and a phone number or email.' },
-        { status: 400 },
-      );
+    const nameCheck = validateCustomerName(body.customer_name ?? '');
+    if (!nameCheck.valid) {
+      return NextResponse.json({ error: nameCheck.error }, { status: 400 });
     }
 
-    if (
-      body.customer_name.trim().length > 120 ||
-      body.customer_contact.trim().length > 160 ||
-      (body.message && body.message.trim().length > 2000)
-    ) {
+    const contactCheck = validateInquiryContact(body.customer_contact ?? '');
+    if (!contactCheck.valid) {
+      return NextResponse.json({ error: contactCheck.error }, { status: 400 });
+    }
+
+    if (body.message && body.message.trim().length > 2000) {
       return NextResponse.json(
-        { error: 'One or more fields exceed the allowed character limit.' },
+        { error: 'Notes must be 2,000 characters or fewer.' },
         { status: 400 },
       );
     }
@@ -56,8 +59,8 @@ export async function POST(request: NextRequest) {
     const inquiry = await createInquiry({
       product_id: body.product_id ?? null,
       product_title: body.product_title ?? null,
-      customer_name: body.customer_name,
-      customer_contact: body.customer_contact,
+      customer_name: nameCheck.value,
+      customer_contact: contactCheck.value,
       preferred_finish: body.preferred_finish ?? null,
       message: body.message ?? '',
     });

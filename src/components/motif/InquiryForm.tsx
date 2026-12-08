@@ -2,6 +2,11 @@
 
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2 } from 'lucide-react';
+import { cn } from '@/lib/utils/cn';
+import {
+  validateCustomerName,
+  validateInquiryContact,
+} from '@/lib/utils/validation';
 import { Button } from '@/components/ui/Button';
 import { Input, Label, Textarea } from '@/components/ui/Input';
 
@@ -32,11 +37,28 @@ export function InquiryForm({
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{
+    customerName?: string;
+    customerContact?: string;
+  }>({});
   const [submitted, setSubmitted] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+
+    const nameCheck = validateCustomerName(customerName);
+    const contactCheck = validateInquiryContact(customerContact);
+
+    if (!nameCheck.valid || !contactCheck.valid) {
+      setFieldErrors({
+        customerName: nameCheck.valid ? undefined : nameCheck.error,
+        customerContact: contactCheck.valid ? undefined : contactCheck.error,
+      });
+      return;
+    }
+
+    setFieldErrors({});
     setSubmitting(true);
 
     try {
@@ -47,8 +69,8 @@ export function InquiryForm({
           product_id: productId,
           product_title: productTitle,
           preferred_finish: preferredFinish,
-          customer_name: customerName,
-          customer_contact: customerContact,
+          customer_name: nameCheck.value,
+          customer_contact: contactCheck.value,
           message,
           session_id: sessionId,
         }),
@@ -63,6 +85,7 @@ export function InquiryForm({
       setCustomerName('');
       setCustomerContact('');
       setMessage('');
+      setFieldErrors({});
       onSuccess?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
@@ -99,7 +122,7 @@ export function InquiryForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       {productTitle ? (
         <p className="rounded-subtle bg-surface px-4 py-2 text-xs text-ink-secondary">
           Item: <span className="font-medium text-ink">{productTitle}</span>
@@ -113,20 +136,73 @@ export function InquiryForm({
           <Input
             id="inquiry-name"
             required
+            maxLength={120}
+            autoComplete="name"
             placeholder="Rohan Deshmukh"
             value={customerName}
-            onChange={(e) => setCustomerName(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.customerName)}
+            className={cn(fieldErrors.customerName && 'border-studio-danger focus:border-studio-danger')}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              setCustomerName(nextValue);
+              if (fieldErrors.customerName) {
+                const check = validateCustomerName(nextValue);
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  customerName: check.valid ? undefined : prev.customerName,
+                }));
+              }
+            }}
+            onBlur={() => {
+              if (!customerName.trim()) return;
+              const check = validateCustomerName(customerName);
+              setFieldErrors((prev) => ({
+                ...prev,
+                customerName: check.valid ? undefined : check.error,
+              }));
+            }}
           />
+          {fieldErrors.customerName ? (
+            <p className="text-xs text-studio-danger">
+              {fieldErrors.customerName}
+            </p>
+          ) : null}
         </div>
         <div className="space-y-2">
           <Label htmlFor="inquiry-contact">Phone / WhatsApp or Email</Label>
           <Input
             id="inquiry-contact"
             required
-            placeholder="+91 98... or you@email.com"
+            maxLength={160}
+            placeholder="+91 98200 41200 or you@email.com"
             value={customerContact}
-            onChange={(e) => setCustomerContact(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.customerContact)}
+            className={cn(fieldErrors.customerContact && 'border-studio-danger focus:border-studio-danger')}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              setCustomerContact(nextValue);
+              if (fieldErrors.customerContact) {
+                const check = validateInquiryContact(nextValue);
+                setFieldErrors((prev) => ({
+                  ...prev,
+                  customerContact: check.valid ? undefined : prev.customerContact,
+                }));
+              }
+            }}
+            onBlur={() => {
+              if (!customerContact.trim()) return;
+              const check = validateInquiryContact(customerContact);
+              setFieldErrors((prev) => ({
+                ...prev,
+                customerContact: check.valid ? undefined : check.error,
+              }));
+            }}
           />
+          {fieldErrors.customerContact ? (
+            <p className="text-xs text-studio-danger">
+              {fieldErrors.customerContact}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -134,6 +210,7 @@ export function InquiryForm({
         <Label htmlFor="inquiry-message">Notes, Quantity or Sizing</Label>
         <Textarea
           id="inquiry-message"
+          maxLength={2000}
           placeholder="Share what you want printed, approximate sizes, or quantity..."
           value={message}
           onChange={(e) => setMessage(e.target.value)}
