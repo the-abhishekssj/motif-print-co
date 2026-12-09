@@ -85,3 +85,12 @@ export function resolve3DTextureUrl(url: string): string {
   }
   return `/api/texture-proxy?url=${encodeURIComponent(url)}`;
 }
+
+/**
+ * Returns the canonical public origin URL for metadata, sitemaps, and structured data.
+ */
+export function getSiteUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return 'https://motifprintco.com';
+  return raw.replace(/\/+$/, '');
+}

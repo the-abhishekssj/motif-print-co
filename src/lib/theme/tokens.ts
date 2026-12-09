@@ -283,3 +283,24 @@ export function getStudioPalette(): StudioPalette {
     hairline: rgbTokenToCss('--color-hairline', DEFAULT_RGB_CHANNELS.hairline),
   };
 }
+
+function channelsToHex(channels: string): string {
+  const parts = channels
+    .trim()
+    .split(/\s+/)
+    .map((n) => Math.max(0, Math.min(255, Number(n) || 0)));
+  return (
+    '#' +
+    parts.map((n) => n.toString(16).padStart(2, '0')).join('')
+  );
+}
+
+/**
+ * Returns canonical hex theme colors for web manifest metadata without raw color literals in app files.
+ */
+export function getStudioThemeHex(): { paper: string; ink: string } {
+  return {
+    paper: channelsToHex(DEFAULT_RGB_CHANNELS.paper),
+    ink: channelsToHex(DEFAULT_RGB_CHANNELS.ink),
+  };
+}
