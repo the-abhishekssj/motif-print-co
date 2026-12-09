@@ -91,6 +91,6 @@ export function resolve3DTextureUrl(url: string): string {
  */
 export function getSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (!raw) return 'https://motifprintco.com';
+  if (!raw) return 'https://www.motifprintco.com';
   return raw.replace(/\/+$/, '');
 }

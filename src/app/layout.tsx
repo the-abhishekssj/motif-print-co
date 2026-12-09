@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: '/',
   },
+  verification: {
+    google: '3xIFkGO2xIIPVwm8wAyL7UjfqN7X3515q-PK_mf1-0Y',
+  },
   openGraph: {
     title: 'Motif Print Co. Custom Photo Printing, Framing & 3D Studio',
     description:
