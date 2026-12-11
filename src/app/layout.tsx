@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.ico', type: 'image/x-icon' },
       { url: '/brand/icon-48.png', type: 'image/png', sizes: '48x48' },
       { url: '/brand/icon-96.png', type: 'image/png', sizes: '96x96' },
       { url: '/brand/icon-192.png', type: 'image/png', sizes: '192x192' },

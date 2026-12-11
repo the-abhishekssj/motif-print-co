@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Keep icon, canonical, and SEO tags in the initial <head> HTML for Google Favicon & image bots
+  htmlLimitedBots: /.*/,
   images: {
     remotePatterns: [
       {
