@@ -298,9 +298,18 @@ function channelsToHex(channels: string): string {
 /**
  * Returns canonical hex theme colors for web manifest metadata without raw color literals in app files.
  */
-export function getStudioThemeHex(): { paper: string; ink: string } {
+export function getStudioThemeHex(): {
+  paper: string;
+  surface: string;
+  ink: string;
+  inkSecondary: string;
+  hairline: string;
+} {
   return {
     paper: channelsToHex(DEFAULT_RGB_CHANNELS.paper),
+    surface: channelsToHex(DEFAULT_RGB_CHANNELS.surface),
     ink: channelsToHex(DEFAULT_RGB_CHANNELS.ink),
+    inkSecondary: channelsToHex(DEFAULT_RGB_CHANNELS.inkSecondary),
+    hairline: channelsToHex(DEFAULT_RGB_CHANNELS.hairline),
   };
 }

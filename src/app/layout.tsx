@@ -6,30 +6,25 @@ const siteUrl = getSiteUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: 'Motif Print Co. Custom Photo Printing, Framing & 3D Studio',
+  title: 'Motif Print Co. Custom Photo Printing, Framing & 3D Studio | Nashik',
   description:
-    'Bespoke photography printing on archival cotton rag frames, textured canvases, ceramic mugs, mason jars, insulated flasks, apparel, and optical acrylic objects.',
-  alternates: {
-    canonical: '/',
-  },
+    'Bespoke photo printing and custom framing in Nashik — archival cotton rag frames, textured canvases, ceramic mugs, mason jars, insulated flasks, apparel, and optical acrylics.',
   verification: {
     google: '3xIFkGO2xIIPVwm8wAyL7UjfqN7X3515q-PK_mf1-0Y',
   },
   openGraph: {
-    title: 'Motif Print Co. Custom Photo Printing, Framing & 3D Studio',
+    title: 'Motif Print Co. Custom Photo Printing, Framing & 3D Studio | Nashik',
     description:
-      'Bespoke photography printing on archival cotton rag frames, textured canvases, ceramic mugs, mason jars, insulated flasks, apparel, and optical acrylic objects.',
+      'Bespoke photo printing and custom framing in Nashik — archival cotton rag frames, textured canvases, ceramic mugs, mason jars, insulated flasks, apparel, and optical acrylics.',
     url: siteUrl,
     siteName: 'Motif Print Co.',
     type: 'website',
-    images: [
-      {
-        url: '/brand/icon-512.png',
-        width: 512,
-        height: 512,
-        alt: 'Motif Print Co.',
-      },
-    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Motif Print Co. Custom Photo Printing, Framing & 3D Studio | Nashik',
+    description:
+      'Bespoke photo printing and custom framing in Nashik — archival cotton rag frames, textured canvases, ceramic mugs, mason jars, insulated flasks, apparel, and optical acrylics.',
   },
   icons: {
     icon: [

@@ -1,6 +1,15 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getProducts, getStudioSettings } from '@/lib/data/repository';
-import { buildTelUrl, buildWhatsAppUrl } from '@/lib/utils/format';
+import {
+  buildLocalBusinessSchema,
+  serializeJsonLd,
+} from '@/lib/seo/structuredData';
+import {
+  buildTelUrl,
+  buildWhatsAppUrl,
+  getSiteUrl,
+} from '@/lib/utils/format';
 import { AntiGravity } from '@/components/motif/AntiGravity';
 import { InquiryForm } from '@/components/motif/InquiryForm';
 import { SectionHeader } from '@/components/motif/SectionHeader';
@@ -13,11 +22,20 @@ import { Button } from '@/components/ui/Button';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+  },
+};
+
 export default async function HomePage() {
   const [products, settings] = await Promise.all([
     getProducts(),
     getStudioSettings(),
   ]);
+  const localBusinessJsonLd = serializeJsonLd(
+    buildLocalBusinessSchema(settings, getSiteUrl()),
+  );
 
   const heroProduct =
     products.find((p) => p.is_3d_enabled && p.model_type === 'mug') ||
@@ -26,6 +44,10 @@ export default async function HomePage() {
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: localBusinessJsonLd }}
+      />
       <SiteHeader settings={settings} />
 
       <main className="flex-1">
