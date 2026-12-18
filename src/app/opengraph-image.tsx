@@ -17,9 +17,43 @@ function loadBrandMarkDataUri(): string {
   return `data:image/svg+xml;base64,${svgBuffer.toString('base64')}`;
 }
 
+function loadSpaceGroteskFonts() {
+  const regular = readFileSync(
+    join(process.cwd(), 'public', 'fonts', 'SpaceGrotesk-Regular.ttf'),
+  );
+  const medium = readFileSync(
+    join(process.cwd(), 'public', 'fonts', 'SpaceGrotesk-Medium.ttf'),
+  );
+  const bold = readFileSync(
+    join(process.cwd(), 'public', 'fonts', 'SpaceGrotesk-Bold.ttf'),
+  );
+
+  return [
+    {
+      name: 'Space Grotesk',
+      data: regular,
+      style: 'normal' as const,
+      weight: 400 as const,
+    },
+    {
+      name: 'Space Grotesk',
+      data: medium,
+      style: 'normal' as const,
+      weight: 500 as const,
+    },
+    {
+      name: 'Space Grotesk',
+      data: bold,
+      style: 'normal' as const,
+      weight: 700 as const,
+    },
+  ];
+}
+
 export default function OpenGraphImage() {
   const theme = getStudioThemeHex();
   const markSrc = loadBrandMarkDataUri();
+  const fonts = loadSpaceGroteskFonts();
 
   return new ImageResponse(
     (
@@ -32,6 +66,7 @@ export default function OpenGraphImage() {
           justifyContent: 'space-between',
           backgroundColor: theme.paper,
           color: theme.ink,
+          fontFamily: 'Space Grotesk',
           padding: '64px',
           border: `1px solid ${theme.hairline}`,
         }}
@@ -48,12 +83,15 @@ export default function OpenGraphImage() {
           <div
             style={{
               display: 'flex',
+              flexDirection: 'column',
               fontSize: '28px',
               fontWeight: 700,
+              lineHeight: 1.02,
               letterSpacing: '0.08em',
             }}
           >
-            MOTIF PRINT CO.
+            <div>MOTIF</div>
+            <div>PRINT CO.</div>
           </div>
         </div>
 
@@ -68,9 +106,9 @@ export default function OpenGraphImage() {
           <div
             style={{
               fontSize: '72px',
-              fontWeight: 600,
-              lineHeight: 1.04,
-              letterSpacing: '-0.03em',
+              fontWeight: 500,
+              lineHeight: 1.02,
+              letterSpacing: '-0.04em',
             }}
           >
             Photographs, given physical permanence.
@@ -104,6 +142,7 @@ export default function OpenGraphImage() {
     ),
     {
       ...size,
+      fonts,
     },
   );
 }
