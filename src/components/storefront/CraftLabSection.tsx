@@ -54,7 +54,7 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
 
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16 lg:items-start">
           {/* Clean Hairline Typographic Index */}
-          <div className="divide-y divide-hairline border-t border-hairline lg:col-span-5">
+          <div className="min-w-0 divide-y divide-hairline border-t border-hairline lg:col-span-5">
             {interactiveProducts.map((item) => {
               const isSelected = item.id === activeProduct.id;
               return (
@@ -83,7 +83,7 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-4">
-                      <span className="font-display text-lg font-medium tracking-tight">
+                      <span className="min-w-0 font-display text-lg font-medium tracking-tight">
                         {item.title}
                       </span>
 
@@ -115,7 +115,7 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
           </div>
 
           {/* Right Sunlit 3D Stage & Finish Pills */}
-          <div className="space-y-6 lg:col-span-7">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
             <ProductStage
               title={activeProduct.title}
               modelType={activeProduct.model_type}

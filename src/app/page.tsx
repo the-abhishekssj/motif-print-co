@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { MapPin } from 'lucide-react';
 import { getProducts, getStudioSettings } from '@/lib/data/repository';
 import {
   buildLocalBusinessSchema,
@@ -17,7 +18,7 @@ import { SiteFooter } from '@/components/motif/SiteFooter';
 import { SiteHeader } from '@/components/motif/SiteHeader';
 import { CatalogSection } from '@/components/storefront/CatalogSection';
 import { CraftLabSection } from '@/components/storefront/CraftLabSection';
-import { ProductStage } from '@/components/three/ProductStage';
+import { HeroShowcase } from '@/components/storefront/HeroShowcase';
 import { Button } from '@/components/ui/Button';
 
 export const dynamic = 'force-dynamic';
@@ -37,11 +38,6 @@ export default async function HomePage() {
     buildLocalBusinessSchema(settings, getSiteUrl()),
   );
 
-  const heroProduct =
-    products.find((p) => p.is_3d_enabled && p.model_type === 'mug') ||
-    products.find((p) => p.is_3d_enabled) ||
-    products[0];
-
   return (
     <>
       <script
@@ -52,9 +48,13 @@ export default async function HomePage() {
 
       <main className="flex-1">
         {/* Spacious Monochrome Editorial Hero */}
-        <section className="mx-auto grid min-h-[78vh] max-w-studio items-center gap-12 px-gutter py-section-sm lg:grid-cols-12 lg:gap-16 xl:gap-24">
-          <div className="lg:col-span-6">
+        <section className="mx-auto grid min-h-[78vh] max-w-studio items-center gap-12 px-gutter py-section-sm lg:grid-cols-12 lg:gap-16 xl:gap-20">
+          <div className="min-w-0 lg:col-span-6">
             <AntiGravity preset="fade-up">
+              <p className="mb-4 text-xs font-medium text-ink-secondary">
+                {settings.address}
+              </p>
+
               <h1 className="font-display text-display-xl font-medium tracking-tight text-ink">
                 Photographs, given physical permanence.
               </h1>
@@ -66,45 +66,50 @@ export default async function HomePage() {
               </p>
 
               <div className="mt-8 grid w-full max-w-md grid-cols-2 gap-3">
-                <Button variant="primary" size="lg" className="w-full" asChild>
-                  <Link href="#catalog">Explore</Link>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  className="w-full px-4 sm:px-8"
+                  asChild
+                >
+                  <Link href="#catalog">Explore Catalog</Link>
                 </Button>
-                <Button variant="outline" size="lg" className="w-full" asChild>
-                  <Link href="#contact">Contact</Link>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-full px-4 sm:px-8"
+                  asChild
+                >
+                  <a
+                    href={settings.maps_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <MapPin className="h-4 w-4 shrink-0" />
+                    Get Directions
+                  </a>
                 </Button>
+              </div>
+
+              <div className="mt-6 flex max-w-md flex-wrap items-center gap-x-6 gap-y-2 border-t border-hairline pt-4 text-xs">
+                <Link
+                  href="#contact"
+                  className="font-medium text-ink underline underline-offset-4 transition-opacity hover:opacity-70"
+                >
+                  Request Custom Quote →
+                </Link>
+                <span className="text-ink-muted">{settings.hours}</span>
               </div>
             </AntiGravity>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="min-w-0 lg:col-span-6">
             <AntiGravity
               preset="float"
               delay={0.08}
-              className="w-full lg:ml-auto lg:max-w-lg"
+              className="w-full lg:ml-auto lg:max-w-xl"
             >
-              {heroProduct ? (
-                <ProductStage
-                  title={heroProduct.title}
-                  modelType={heroProduct.model_type}
-                  modelUrl={heroProduct.model_url}
-                  modelPrintAspect={heroProduct.model_print_aspect}
-                  is3DEnabled={heroProduct.is_3d_enabled}
-                  defaultImageUrl={heroProduct.image_url}
-                  galleryUrls={heroProduct.gallery_urls}
-                  selectedFinish={heroProduct.finishes[0]}
-                  selectedColorHex={
-                    heroProduct.has_variants
-                      ? heroProduct.variants[0]?.color_hex
-                      : undefined
-                  }
-                  selectedVariantName={
-                    heroProduct.has_variants
-                      ? heroProduct.variants[0]?.name
-                      : undefined
-                  }
-                  compact
-                />
-              ) : null}
+              <HeroShowcase products={products} />
             </AntiGravity>
           </div>
         </section>
@@ -128,7 +133,7 @@ export default async function HomePage() {
           </AntiGravity>
 
           <div className="grid gap-12 lg:grid-cols-12 lg:gap-16 xl:gap-20">
-            <AntiGravity preset="fade-up" className="lg:col-span-5">
+            <AntiGravity preset="fade-up" className="min-w-0 lg:col-span-5">
               <div className="space-y-8 border-t border-hairline pt-8">
                 <div>
                   <span className="text-xs font-medium text-ink-muted">
@@ -178,7 +183,7 @@ export default async function HomePage() {
               </div>
             </AntiGravity>
 
-            <AntiGravity preset="fade-up" delay={0.08} className="lg:col-span-7">
+            <AntiGravity preset="fade-up" delay={0.08} className="min-w-0 lg:col-span-7">
               <div className="rounded-subtle bg-pure p-card shadow-soft">
                 <h3 className="mb-6 font-display text-xl font-medium text-ink">
                   Request Custom Print Pricing
