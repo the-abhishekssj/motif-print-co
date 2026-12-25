@@ -164,20 +164,18 @@ export function CatalogSection({ products }: CatalogSectionProps) {
           </Button>
         </div>
       ) : (
-        <AntiGravity
-          preset="stagger"
-          className="grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3"
-        >
+        <div className="grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
           {filteredProducts.map((product, index) => (
             <AntiGravity
               key={product.id}
               preset="item"
+              delay={Math.min(index * 0.04, 0.2)}
               className={cn(index % 3 === 1 && 'lg:translate-y-8')}
             >
               <ProductCard product={product} />
             </AntiGravity>
           ))}
-        </AntiGravity>
+        </div>
       )}
     </section>
   );

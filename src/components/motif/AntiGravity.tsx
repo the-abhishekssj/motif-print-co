@@ -68,7 +68,13 @@ export function AntiGravity({
 
   if (preset === 'item') {
     return (
-      <motion.div variants={PRESET_VARIANTS.item} className={cn(className)}>
+      <motion.div
+        initial="hidden"
+        animate="visible"
+        variants={PRESET_VARIANTS.item}
+        transition={{ duration: 0.35, delay, ease: EASE_ARCHITECTURAL }}
+        className={cn(className)}
+      >
         {children}
       </motion.div>
     );
@@ -78,7 +84,7 @@ export function AntiGravity({
     <motion.div
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount: 0.12 }}
+      viewport={{ once: true, amount: 'some' }}
       variants={PRESET_VARIANTS[preset]}
       transition={{ delay }}
       className={cn(className)}
