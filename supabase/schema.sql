@@ -14,6 +14,8 @@ create table if not exists public.products (
   has_subtype boolean not null default false,
   product_subtype text not null default '',
   model_type text not null check (model_type in ('framed-print', 'mug', 'mason-jar', 'bottle', 'tote-bag', 't-shirt', 'keychain')),
+  model_url text not null default '',
+  model_print_aspect numeric,
   is_3d_enabled boolean not null default true,
   has_variants boolean not null default false,
   variant_type text not null default '',
@@ -85,6 +87,10 @@ alter table public.products
   add column if not exists product_subtype text not null default '';
 alter table public.products
   add column if not exists is_3d_enabled boolean not null default true;
+alter table public.products
+  add column if not exists model_url text not null default '';
+alter table public.products
+  add column if not exists model_print_aspect numeric;
 alter table public.products
   add column if not exists has_variants boolean not null default false;
 alter table public.products
@@ -197,8 +203,8 @@ insert into public.products (
   'Heavy-walled stoneware mug engineered for seamless edge-to-edge photographic wrapping. Dishwasher-safe kiln coating keeps rich shadows and warm highlights sharp without fading.',
   'drinkware', 'Mugs', false, '', 'mug', true, false, '', '[]'::jsonb, 649,
   '9.5 cm Height × 8.2 cm Diameter · 330 ml',
-  'High-Density Glazed Ceramic · Satin or High-Gloss Coat',
-  ARRAY['Satin Matte Cream', 'Architectural Gloss White', 'Slate Rim Accent'],
+  'High-Density Glazed Ceramic · Glossy Kiln Finish',
+  ARRAY[]::text[],
   'object', 'warm',
   '/placeholders/copper-dunes.png',
   ARRAY['/placeholders/copper-dunes.png', '/placeholders/brutalist-courtyard.png', '/placeholders/bauhaus-geometry.png'],

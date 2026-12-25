@@ -14,8 +14,12 @@ import { Product3DMesh } from '@/components/three/ProductModels';
 
 interface Product3DCanvasProps {
   modelType: ModelType;
+  modelUrl?: string;
+  modelPrintAspect?: number | null;
   imageUrl: string;
   selectedFinish?: string;
+  selectedColorHex?: string;
+  selectedVariantName?: string;
   autoRotate?: boolean;
   className?: string;
 }
@@ -26,8 +30,12 @@ interface Product3DCanvasProps {
  */
 export function Product3DCanvas({
   modelType,
+  modelUrl,
+  modelPrintAspect,
   imageUrl,
   selectedFinish,
+  selectedColorHex,
+  selectedVariantName,
   autoRotate = true,
   className,
 }: Product3DCanvasProps) {
@@ -108,8 +116,12 @@ export function Product3DCanvas({
 
         <Product3DMesh
           modelType={modelType}
+          modelUrl={modelUrl}
+          modelPrintAspect={modelPrintAspect}
           imageUrl={imageUrl}
           selectedFinish={selectedFinish}
+          selectedColorHex={selectedColorHex}
+          selectedVariantName={selectedVariantName}
           autoRotate={autoRotate}
         />
 

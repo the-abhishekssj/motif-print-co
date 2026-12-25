@@ -124,10 +124,14 @@ export function ProductDetailClient({
             <ProductStage
               title={product.title}
               modelType={product.model_type}
+              modelUrl={product.model_url}
+              modelPrintAspect={product.model_print_aspect}
               is3DEnabled={product.is_3d_enabled}
               defaultImageUrl={activeDefaultImage}
               galleryUrls={combinedGallery}
               selectedFinish={activeOptionLabel || selectedFinish}
+              selectedColorHex={selectedVariant?.color_hex}
+              selectedVariantName={selectedVariant?.name}
               allowRoomView={product.category === 'prints-frames'}
             />
           </AntiGravity>

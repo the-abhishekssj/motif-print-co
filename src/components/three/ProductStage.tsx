@@ -28,10 +28,14 @@ const Product3DCanvas = dynamic(
 interface ProductStageProps {
   title: string;
   modelType: ModelType;
+  modelUrl?: string;
+  modelPrintAspect?: number | null;
   is3DEnabled?: boolean;
   defaultImageUrl: string;
   galleryUrls: string[];
   selectedFinish?: string;
+  selectedColorHex?: string;
+  selectedVariantName?: string;
   allowRoomView?: boolean;
   compact?: boolean;
 }
@@ -45,10 +49,14 @@ type StageViewMode = '3d' | 'gallery' | 'room' | 'artwork';
 export function ProductStage({
   title,
   modelType,
+  modelUrl,
+  modelPrintAspect,
   is3DEnabled = true,
   defaultImageUrl,
   galleryUrls,
   selectedFinish,
+  selectedColorHex,
+  selectedVariantName,
   allowRoomView = false,
   compact = false,
 }: ProductStageProps) {
@@ -197,8 +205,12 @@ export function ProductStage({
           <>
             <Product3DCanvas
               modelType={modelType}
+              modelUrl={modelUrl}
+              modelPrintAspect={modelPrintAspect}
               imageUrl={stageImage}
               selectedFinish={selectedFinish}
+              selectedColorHex={selectedColorHex}
+              selectedVariantName={selectedVariantName}
               autoRotate={autoRotate}
               className="h-full w-full"
             />

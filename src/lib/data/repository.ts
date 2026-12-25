@@ -103,6 +103,13 @@ function sanitizeVariants(rawVariants: unknown): ProductVariant[] {
   return cleaned;
 }
 
+function sanitizeModelPrintAspect(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num <= 0.1 || num > 10) return null;
+  return Number(num.toFixed(4));
+}
+
 function normalizeProduct(raw: Product): Product {
   const cleanType =
     typeof raw.product_type === 'string' && raw.product_type.trim()
@@ -133,6 +140,8 @@ function normalizeProduct(raw: Product): Product {
     has_subtype: hasSubtype,
     product_subtype: hasSubtype ? rawSubtype : '',
     model_type: raw.model_type,
+    model_url: typeof raw.model_url === 'string' ? raw.model_url.trim() : '',
+    model_print_aspect: sanitizeModelPrintAspect(raw.model_print_aspect),
     is_3d_enabled:
       typeof raw.is_3d_enabled === 'boolean' ? raw.is_3d_enabled : true,
     has_variants: hasVariants,
@@ -437,6 +446,9 @@ export async function createProduct(input: ProductInput): Promise<Product> {
     );
   }
 
+  const cleanModelUrl =
+    typeof input.model_url === 'string' ? input.model_url.trim() : '';
+  const cleanPrintAspect = sanitizeModelPrintAspect(input.model_print_aspect);
   const is3DEnabled =
     typeof input.is_3d_enabled === 'boolean' ? input.is_3d_enabled : true;
 
@@ -473,6 +485,8 @@ export async function createProduct(input: ProductInput): Promise<Product> {
         has_subtype: hasSubtype,
         product_subtype: cleanSubtype,
         model_type: input.model_type,
+        model_url: cleanModelUrl,
+        model_print_aspect: cleanPrintAspect,
         is_3d_enabled: is3DEnabled,
         has_variants: hasVariants,
         variant_type: cleanVariantType,
@@ -522,6 +536,8 @@ export async function createProduct(input: ProductInput): Promise<Product> {
       has_subtype: hasSubtype,
       product_subtype: cleanSubtype,
       model_type: input.model_type,
+      model_url: cleanModelUrl,
+      model_print_aspect: cleanPrintAspect,
       is_3d_enabled: is3DEnabled,
       has_variants: hasVariants,
       variant_type: cleanVariantType,
@@ -592,6 +608,14 @@ export async function updateProduct(
       patch.product_subtype = input.product_subtype.trim();
     }
     if (input.model_type !== undefined) patch.model_type = input.model_type;
+    if (input.model_url !== undefined) {
+      patch.model_url = input.model_url.trim();
+    }
+    if (input.model_print_aspect !== undefined) {
+      patch.model_print_aspect = sanitizeModelPrintAspect(
+        input.model_print_aspect,
+      );
+    }
     if (input.is_3d_enabled !== undefined) {
       patch.is_3d_enabled = Boolean(input.is_3d_enabled);
     }
@@ -727,6 +751,14 @@ export async function updateProduct(
       has_subtype: nextHasSubtype,
       product_subtype: nextSubtype,
       model_type: nextModelType,
+      model_url:
+        input.model_url !== undefined
+          ? input.model_url.trim()
+          : (existing.model_url ?? ''),
+      model_print_aspect:
+        input.model_print_aspect !== undefined
+          ? sanitizeModelPrintAspect(input.model_print_aspect)
+          : (existing.model_print_aspect ?? null),
       is_3d_enabled:
         input.is_3d_enabled !== undefined
           ? Boolean(input.is_3d_enabled)
@@ -1009,9 +1041,10 @@ export async function updateStudioSettings(
 }
 
 export async function uploadMediaAsset(file: File): Promise<{ url: string }> {
-  const allowedExtensions = ['png', 'jpg', 'jpeg', 'webp', 'avif'];
+  const allowedExtensions = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'glb'];
   const rawExt = file.name.split('.').pop()?.toLowerCase() || 'png';
-  const ext = allowedExtensions.includes(rawExt) ? rawExt : 'png';
+  const isGlb = rawExt === 'glb' || file.type === 'model/gltf-binary';
+  const ext = isGlb ? 'glb' : allowedExtensions.includes(rawExt) ? rawExt : 'png';
   const safeBase = slugify(file.name.replace(/\.[^/.]+$/, '')) || 'asset';
   const filename = `${Date.now()}-${safeBase}.${ext}`;
 
@@ -1020,10 +1053,13 @@ export async function uploadMediaAsset(file: File): Promise<{ url: string }> {
 
   if (supabase) {
     const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'motif-assets';
+    const contentType = isGlb
+      ? 'model/gltf-binary'
+      : file.type || 'image/png';
     const { error } = await supabase.storage
       .from(bucket)
       .upload(filename, buffer, {
-        contentType: file.type || 'image/png',
+        contentType,
         upsert: false,
       });
     if (error) throw new Error(`Supabase upload failed: ${error.message}`);

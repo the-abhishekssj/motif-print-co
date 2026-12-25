@@ -122,6 +122,57 @@ export function createFallbackStudioTexture(
 }
 
 /**
+ * Composites a loaded artwork texture centered inside a fixed-aspect print-area canvas
+ * filled with the base object color so GLB UV wraps preserve exact photo aspect ratio
+ * without stretching. Uses `flipY = false` to match glTF UV coordinates.
+ */
+export function createContainedPrintTexture(
+  sourceTexture: THREE.Texture | null,
+  sourceAspectRatio: number,
+  targetAspectRatio: number,
+  backgroundColor: string,
+  width = 2048,
+): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+
+  const safeTargetAspect =
+    Number.isFinite(targetAspectRatio) && targetAspectRatio > 0
+      ? targetAspectRatio
+      : 1;
+  const height = Math.max(128, Math.round(width / safeTargetAspect));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.fillStyle = backgroundColor;
+  ctx.fillRect(0, 0, width, height);
+
+  const img = sourceTexture?.image as CanvasImageSource | undefined;
+  if (img) {
+    const [drawW, drawH] = fitWithinBounds(sourceAspectRatio, width, height);
+    const offsetX = (width - drawW) / 2;
+    const offsetY = (height - drawH) / 2;
+    try {
+      ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    } catch {
+      // Keep clean base color if canvas drawing is blocked
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.flipY = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
  * Loads a Texture safely across local /uploads, blob: visitor photos, and proxied URLs,
  * returning both the Three.js Texture and its exact natural aspect ratio (width / height).
  */

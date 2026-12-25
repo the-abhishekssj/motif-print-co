@@ -22,6 +22,46 @@ export const MODEL_TYPE_LABELS: Record<ModelType, string> = {
   keychain: 'Acrylic Keychain',
 };
 
+export interface BuiltInModelPreset {
+  id: string;
+  label: string;
+  url: string;
+  modelType: ModelType;
+  printAspect: number;
+  supportsAccentColor: boolean;
+  hint: string;
+}
+
+export const BUILT_IN_3D_MODELS: readonly BuiltInModelPreset[] = [
+  {
+    id: 'classic-mug',
+    label: 'Classic White Mug (.glb)',
+    url: '/models/mug.glb',
+    modelType: 'mug',
+    printAspect: 2.4955,
+    supportsAccentColor: false,
+    hint: 'Slots: MugBody, PrintArea',
+  },
+  {
+    id: 'heart-handle-mug',
+    label: 'Heart Handle Two-Tone Mug (.glb)',
+    url: '/models/mug-heart-handle.glb',
+    modelType: 'mug',
+    printAspect: 2.8443,
+    supportsAccentColor: true,
+    hint: 'Slots: MugBody, PrintArea, AccentColor (live-tinted by variant colors)',
+  },
+  {
+    id: 'patch-mug',
+    label: 'Color / Black Patch Mug (.glb)',
+    url: '/models/mug-patch.glb',
+    modelType: 'mug',
+    printAspect: 2.4423,
+    supportsAccentColor: true,
+    hint: 'Slots: PrintArea (white printable patch), AccentColor (base cup, rim & handle)',
+  },
+];
+
 export const DEFAULT_PRODUCT_TYPES: readonly string[] = [
   'Framed Prints',
   'Textured Canvas',
@@ -39,6 +79,7 @@ export const DEFAULT_SUBTYPES_BY_TYPE: Record<string, readonly string[]> = {
     'Heart Handle',
     'Two-Tone',
     'Gold Handle',
+    'Patch',
     'Black Patch',
     'Frosted',
   ],

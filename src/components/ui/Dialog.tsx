@@ -25,16 +25,24 @@ export const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+interface DialogContentProps
+  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+  /** Uses a full-viewport sheet on mobile (< md) while keeping the centered modal on tablet/desktop. */
+  mobileSheet?: boolean;
+}
+
 export const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  DialogContentProps
+>(({ className, children, mobileSheet = false, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-subtle border border-hairline bg-pure p-card shadow-gallery focus:outline-none',
+        mobileSheet
+          ? 'fixed inset-0 z-50 flex h-[100dvh] w-screen max-w-none flex-col overflow-hidden bg-pure p-0 shadow-gallery focus:outline-none md:inset-auto md:left-1/2 md:top-1/2 md:h-auto md:max-h-[90vh] md:w-[94vw] md:max-w-2xl md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-subtle md:border md:border-hairline'
+          : 'fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[94vw] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-subtle border border-hairline bg-pure p-4 shadow-gallery focus:outline-none sm:p-card',
         className,
       )}
       {...props}
@@ -42,7 +50,7 @@ export const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         aria-label="Close modal"
-        className="absolute right-5 top-5 inline-flex h-8 w-8 items-center justify-center rounded-pill border border-hairline bg-paper text-ink-secondary transition-colors hover:border-ink hover:text-ink"
+        className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-pill border border-hairline bg-paper text-ink-secondary transition-colors hover:border-ink hover:text-ink sm:right-5 sm:top-5"
       >
         <X className="h-4 w-4" />
       </DialogPrimitive.Close>

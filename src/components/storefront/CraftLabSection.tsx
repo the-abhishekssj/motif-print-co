@@ -119,10 +119,22 @@ export function CraftLabSection({ products, settings }: CraftLabSectionProps) {
             <ProductStage
               title={activeProduct.title}
               modelType={activeProduct.model_type}
+              modelUrl={activeProduct.model_url}
+              modelPrintAspect={activeProduct.model_print_aspect}
               is3DEnabled={activeProduct.is_3d_enabled}
               defaultImageUrl={activeProduct.image_url}
               galleryUrls={activeProduct.gallery_urls}
               selectedFinish={activeFinish}
+              selectedColorHex={
+                activeProduct.has_variants
+                  ? activeProduct.variants[0]?.color_hex
+                  : undefined
+              }
+              selectedVariantName={
+                activeProduct.has_variants
+                  ? activeProduct.variants[0]?.name
+                  : undefined
+              }
               allowRoomView={activeProduct.category === 'prints-frames'}
             />
 

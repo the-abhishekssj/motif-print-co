@@ -46,6 +46,13 @@ export async function POST(request: NextRequest) {
       has_subtype: Boolean(body.has_subtype),
       product_subtype: body.product_subtype || '',
       model_type: body.model_type || 'framed-print',
+      model_url: typeof body.model_url === 'string' ? body.model_url : '',
+      model_print_aspect:
+        body.model_print_aspect !== null &&
+        body.model_print_aspect !== undefined &&
+        Number.isFinite(Number(body.model_print_aspect))
+          ? Number(body.model_print_aspect)
+          : null,
       is_3d_enabled:
         typeof body.is_3d_enabled === 'boolean' ? body.is_3d_enabled : true,
       has_variants: Boolean(body.has_variants),

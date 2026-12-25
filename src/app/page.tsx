@@ -86,10 +86,22 @@ export default async function HomePage() {
                 <ProductStage
                   title={heroProduct.title}
                   modelType={heroProduct.model_type}
+                  modelUrl={heroProduct.model_url}
+                  modelPrintAspect={heroProduct.model_print_aspect}
                   is3DEnabled={heroProduct.is_3d_enabled}
                   defaultImageUrl={heroProduct.image_url}
                   galleryUrls={heroProduct.gallery_urls}
                   selectedFinish={heroProduct.finishes[0]}
+                  selectedColorHex={
+                    heroProduct.has_variants
+                      ? heroProduct.variants[0]?.color_hex
+                      : undefined
+                  }
+                  selectedVariantName={
+                    heroProduct.has_variants
+                      ? heroProduct.variants[0]?.name
+                      : undefined
+                  }
                   compact
                 />
               ) : null}

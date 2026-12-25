@@ -45,6 +45,8 @@ export interface Product {
   has_subtype: boolean;
   product_subtype: string;
   model_type: ModelType;
+  model_url?: string;
+  model_print_aspect?: number | null;
   is_3d_enabled: boolean;
   has_variants: boolean;
   variant_type: string;
@@ -73,6 +75,8 @@ export interface ProductInput {
   has_subtype?: boolean;
   product_subtype?: string;
   model_type: ModelType;
+  model_url?: string;
+  model_print_aspect?: number | null;
   is_3d_enabled?: boolean;
   has_variants?: boolean;
   variant_type?: string;

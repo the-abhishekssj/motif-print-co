@@ -16,14 +16,14 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex h-11 w-full items-center justify-between gap-2 rounded-subtle border border-hairline bg-pure px-3 py-2 text-sm text-ink transition-colors focus:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-11 w-full items-center justify-between gap-2 rounded-subtle border border-hairline bg-pure px-3 py-2 text-left text-sm text-ink transition-colors focus:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate',
       className,
     )}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 text-ink-muted" />
+      <ChevronDown className="h-4 w-4 shrink-0 text-ink-muted" />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -38,7 +38,7 @@ export const SelectContent = React.forwardRef<
       ref={ref}
       position={position}
       className={cn(
-        'z-50 max-h-72 min-w-44 overflow-hidden rounded-subtle border border-hairline bg-pure text-ink shadow-gallery',
+        'z-50 max-h-72 min-w-44 max-w-[calc(100vw-2rem)] overflow-hidden rounded-subtle border border-hairline bg-pure text-ink shadow-gallery',
         position === 'popper' && 'translate-y-1',
         className,
       )}

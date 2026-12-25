@@ -296,7 +296,7 @@ export function ColorPickerField({
         <div
           role="dialog"
           aria-label="Color swatch picker"
-          className="absolute left-0 top-10 z-50 w-64 space-y-3 rounded-subtle border border-hairline bg-pure p-3 shadow-elevated"
+          className="absolute left-0 top-10 z-50 w-64 max-w-[calc(100vw-2rem)] space-y-3 rounded-subtle border border-hairline bg-pure p-3 shadow-elevated"
         >
           {/* 2D Saturation / Brightness Spectrum Area */}
           <div

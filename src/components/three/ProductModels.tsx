@@ -1,10 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ModelType } from '@/lib/data/types';
+import type { StudioPalette } from '@/lib/theme/tokens';
 import {
+  createContainedPrintTexture,
   createFallbackStudioTexture,
   createPaperGrainTexture,
   fitCylinderWrap,
@@ -14,21 +17,221 @@ import {
   resolveFinishTone,
 } from '@/components/three/textureUtils';
 
+const DEFAULT_MUG_GLB_PATH = '/models/mug.glb';
+const HEART_MUG_GLB_PATH = '/models/mug-heart-handle.glb';
+const PATCH_MUG_GLB_PATH = '/models/mug-patch.glb';
+// Measured from public/models/mug.glb PrintArea (arc 5.26434 / height 2.10949)
+const DEFAULT_MUG_PRINT_ASPECT = 2.4955;
+// Measured from public/models/mug-heart-handle.glb PrintArea (arc 5.0724 / height 1.7833)
+const HEART_MUG_PRINT_ASPECT = 2.8443;
+// Measured from public/models/mug-patch.glb PrintArea (arc 4.6822 / height 1.9171)
+const PATCH_MUG_PRINT_ASPECT = 2.4423;
+const GLB_TARGET_HEIGHT = 2.25;
+
+if (typeof window !== 'undefined') {
+  useGLTF.preload(DEFAULT_MUG_GLB_PATH);
+  useGLTF.preload(HEART_MUG_GLB_PATH);
+  useGLTF.preload(PATCH_MUG_GLB_PATH);
+}
+
+function isMetallicAccent(label: string): boolean {
+  const lower = label.toLowerCase();
+  return (
+    lower.includes('gold') ||
+    lower.includes('brass') ||
+    lower.includes('silver') ||
+    lower.includes('chrome') ||
+    lower.includes('copper') ||
+    lower.includes('steel') ||
+    lower.includes('metallic')
+  );
+}
+
+interface CustomGlbMeshProps {
+  glbUrl: string;
+  printAspect: number;
+  artworkTexture: THREE.Texture | null;
+  aspectRatio: number;
+  accentColorHex?: string;
+  accentLabel?: string;
+  palette: StudioPalette;
+}
+
+interface GlbSlotMeta {
+  slotType: 'print' | 'accent' | 'body';
+  origColorHex: string;
+  origRoughness: number;
+  origMetalness: number;
+}
+
+/**
+ * Loads any studio or admin-uploaded `.glb` model while preserving the material roughness,
+ * metalness, and base ceramic colors baked inside Blender:
+ * - `PrintArea`: live customer artwork composited with aspect ratio preserved
+ * - `AccentColor` / `HandleColor` / `InnerColor`: live-tinted by selected variant color_hex
+ * - `MugBody` (or other slots): untouched baked material from the GLB
+ */
+function CustomGlbMesh({
+  glbUrl,
+  printAspect,
+  artworkTexture,
+  aspectRatio,
+  accentColorHex,
+  accentLabel = '',
+  palette,
+}: CustomGlbMeshProps) {
+  const { scene } = useGLTF(glbUrl);
+
+  const { clonedScene, scale, offsetY, bakedBodyStyle, clonedMaterials } = useMemo(() => {
+    const clone = scene.clone(true);
+    const bounds = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    bounds.getSize(size);
+    bounds.getCenter(center);
+    const safeHeight = size.y > 0 ? size.y : 1;
+    const computedScale = GLB_TARGET_HEIGHT / safeHeight;
+
+    let detectedBodyStyle = palette.pure;
+    const uniqueCloned: THREE.Material[] = [];
+
+    clone.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.castShadow = true;
+      child.receiveShadow = true;
+
+      const sourceMat = Array.isArray(child.material)
+        ? child.material[0]
+        : child.material;
+      if (!sourceMat) return;
+
+      const matCopy = sourceMat.clone();
+      child.material = matCopy;
+      uniqueCloned.push(matCopy);
+
+      const matName = (sourceMat.name || '').toLowerCase();
+      const slotType: GlbSlotMeta['slotType'] =
+        matName.includes('printarea') || matName.includes('print_area')
+          ? 'print'
+          : matName === 'accent' ||
+              matName.includes('accentcolor') ||
+              matName.includes('accent_color') ||
+              matName.includes('handlecolor') ||
+              matName.includes('innercolor')
+            ? 'accent'
+            : 'body';
+
+      const stdMat = matCopy as THREE.MeshStandardMaterial;
+      const origColorHex = stdMat.color
+        ? stdMat.color.getStyle()
+        : palette.pure;
+      const origRoughness =
+        typeof stdMat.roughness === 'number' ? stdMat.roughness : 0.14;
+      const origMetalness =
+        typeof stdMat.metalness === 'number' ? stdMat.metalness : 0.02;
+
+      if (slotType === 'body' && matName.includes('mugbody')) {
+        detectedBodyStyle = origColorHex;
+      }
+
+      const meta: GlbSlotMeta = {
+        slotType,
+        origColorHex,
+        origRoughness,
+        origMetalness,
+      };
+      child.userData.glbSlotMeta = meta;
+    });
+
+    return {
+      clonedScene: clone,
+      scale: computedScale,
+      // Center vertically while keeping X/Z locked to Blender's cup axis so rotation never wobbles
+      offsetY: -center.y * computedScale,
+      bakedBodyStyle: detectedBodyStyle,
+      clonedMaterials: uniqueCloned,
+    };
+  }, [scene, palette.pure]);
+
+  useEffect(() => {
+    return () => {
+      for (const mat of clonedMaterials) {
+        mat.dispose();
+      }
+    };
+  }, [clonedMaterials]);
+
+  const printTexture = useMemo(
+    () =>
+      createContainedPrintTexture(
+        artworkTexture,
+        aspectRatio,
+        printAspect,
+        bakedBodyStyle,
+      ),
+    [artworkTexture, aspectRatio, printAspect, bakedBodyStyle],
+  );
+
+  useEffect(() => {
+    return () => {
+      printTexture?.dispose();
+    };
+  }, [printTexture]);
+
+  const metallicAccent = isMetallicAccent(accentLabel);
+
+  useEffect(() => {
+    clonedScene.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const meta = child.userData.glbSlotMeta as GlbSlotMeta | undefined;
+      const mat = child.material as THREE.MeshStandardMaterial | undefined;
+      if (!meta || !mat) return;
+
+      if (meta.slotType === 'print') {
+        mat.color.set(palette.pure);
+        mat.map = printTexture;
+        mat.roughness = meta.origRoughness;
+        mat.metalness = meta.origMetalness;
+        mat.needsUpdate = true;
+      } else if (meta.slotType === 'accent') {
+        mat.color.set(accentColorHex?.trim() || meta.origColorHex);
+        mat.roughness = metallicAccent ? 0.2 : meta.origRoughness;
+        mat.metalness = metallicAccent ? 0.85 : meta.origMetalness;
+        mat.needsUpdate = true;
+      }
+    });
+  }, [clonedScene, printTexture, accentColorHex, metallicAccent, palette.pure]);
+
+  return (
+    <group position={[0, offsetY - 0.05, 0]} rotation={[0, -Math.PI * 0.5, 0]}>
+      <primitive object={clonedScene} scale={scale} />
+    </group>
+  );
+}
+
 interface Product3DMeshProps {
   modelType: ModelType;
+  modelUrl?: string;
+  modelPrintAspect?: number | null;
   imageUrl: string;
   selectedFinish?: string;
+  selectedColorHex?: string;
+  selectedVariantName?: string;
   autoRotate?: boolean;
 }
 
 /**
- * Renders procedural 3D studio hardware models for all seven Motif inventory types
- * while strictly preserving each uploaded or studio sample image's natural aspect ratio.
+ * Renders studio GLB models (with live PrintArea artwork and variant color tinting)
+ * or procedural 3D hardware models while strictly preserving image aspect ratio.
  */
 export function Product3DMesh({
   modelType,
+  modelUrl,
+  modelPrintAspect,
   imageUrl,
   selectedFinish,
+  selectedColorHex,
+  selectedVariantName,
   autoRotate = true,
 }: Product3DMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
@@ -86,13 +289,24 @@ export function Product3DMesh({
 
   const finishLower = (selectedFinish || '').toLowerCase();
   const isMatteFinish = finishLower.includes('matte');
-  const isDarkRim = finishLower.includes('slate') || finishLower.includes('black');
+
+  const resolvedGlbUrl =
+    modelUrl && modelUrl.trim().length > 0
+      ? modelUrl.trim()
+      : modelType === 'mug'
+        ? DEFAULT_MUG_GLB_PATH
+        : '';
+  const resolvedPrintAspect =
+    modelPrintAspect && Number.isFinite(modelPrintAspect) && modelPrintAspect > 0
+      ? modelPrintAspect
+      : resolvedGlbUrl === HEART_MUG_GLB_PATH
+        ? HEART_MUG_PRINT_ASPECT
+        : resolvedGlbUrl === PATCH_MUG_GLB_PATH
+          ? PATCH_MUG_PRINT_ASPECT
+          : DEFAULT_MUG_PRINT_ASPECT;
+  const accentLabel = selectedVariantName ?? '';
 
   // Aspect-preserved geometry calculations per model surface
-  const mugWrap = useMemo(
-    () => fitCylinderWrap(aspectRatio, 0.908, 1.88, Math.PI * 1.56),
-    [aspectRatio],
-  );
   const jarWrap = useMemo(
     () => fitCylinderWrap(aspectRatio, 0.875, 1.48, Math.PI * 1.52),
     [aspectRatio],
@@ -126,65 +340,22 @@ export function Product3DMesh({
 
   return (
     <group ref={groupRef} rotation={[0, Math.PI * 0.32, 0]}>
-      {modelType === 'mug' ? (
-        <group position={[0, -0.05, 0]}>
-          {/* Porcelain Mug Body */}
-          <mesh castShadow receiveShadow>
-            <cylinderGeometry args={[0.91, 0.88, 2.25, 48]} />
-            <meshStandardMaterial
-              color={palette.pure}
-              roughness={isMatteFinish ? 0.52 : 0.14}
-              metalness={0.03}
-            />
-          </mesh>
-          {/* Interior Cavity */}
-          <mesh position={[0, 1.07, 0]}>
-            <cylinderGeometry args={[0.8, 0.78, 0.14, 48]} />
-            <meshStandardMaterial
-              color={isDarkRim ? palette.ink : palette.surface}
-              roughness={0.28}
-            />
-          </mesh>
-          {/* Rim Lip */}
-          <mesh position={[0, 1.12, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.855, 0.055, 16, 48]} />
-            <meshStandardMaterial
-              color={isDarkRim ? palette.ink : palette.pure}
-              roughness={0.2}
-            />
-          </mesh>
-          {/* Aspect-Ratio-Preserved Print Band Centered Opposite Handle (-X = 1.5π) */}
-          <mesh key={`mug-${aspectKey}`}>
-            <cylinderGeometry
-              args={[
-                0.922,
-                0.894,
-                mugWrap.height,
-                56,
-                1,
-                true,
-                Math.PI * 1.5 - mugWrap.thetaLength / 2,
-                mugWrap.thetaLength,
-              ]}
-            />
-            <meshStandardMaterial
-              map={artworkTexture}
-              roughness={isMatteFinish ? 0.45 : 0.12}
-              metalness={0.02}
-            />
-          </mesh>
-          {/* Sculpted Handle on +X */}
-          <mesh position={[0.88, 0, 0]} rotation={[0, 0, -Math.PI / 2]} castShadow>
-            <torusGeometry args={[0.56, 0.11, 20, 40, Math.PI]} />
-            <meshStandardMaterial
-              color={isDarkRim ? palette.ink : palette.pure}
-              roughness={isMatteFinish ? 0.48 : 0.16}
-            />
-          </mesh>
-        </group>
+      {resolvedGlbUrl ? (
+        <Suspense fallback={null}>
+          <CustomGlbMesh
+            key={resolvedGlbUrl}
+            glbUrl={resolvedGlbUrl}
+            printAspect={resolvedPrintAspect}
+            artworkTexture={artworkTexture}
+            aspectRatio={aspectRatio}
+            accentColorHex={selectedColorHex}
+            accentLabel={accentLabel}
+            palette={palette}
+          />
+        </Suspense>
       ) : null}
 
-      {modelType === 'mason-jar' ? (
+      {!resolvedGlbUrl && modelType === 'mason-jar' ? (
         <group position={[0, -0.1, 0]}>
           {/* Glass Jar Cylinder */}
           <mesh castShadow receiveShadow>
@@ -262,7 +433,7 @@ export function Product3DMesh({
         </group>
       ) : null}
 
-      {modelType === 'bottle' ? (
+      {!resolvedGlbUrl && modelType === 'bottle' ? (
         <group position={[0, -0.15, 0]}>
           {/* Solid Insulated Steel Flask Body */}
           <mesh position={[0, -0.05, 0]} castShadow receiveShadow>
@@ -328,7 +499,7 @@ export function Product3DMesh({
         </group>
       ) : null}
 
-      {modelType === 'framed-print' ? (
+      {!resolvedGlbUrl && modelType === 'framed-print' ? (
         <group key={`frame-${aspectKey}`} rotation={[0, -Math.PI * 0.32, 0]}>
           {finishMaterial.isCanvas ? (
             <group>
@@ -434,7 +605,7 @@ export function Product3DMesh({
         </group>
       ) : null}
 
-      {modelType === 'tote-bag' ? (
+      {!resolvedGlbUrl && modelType === 'tote-bag' ? (
         <group position={[0, -0.22, 0]} rotation={[0, -Math.PI * 0.32, 0]}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[2.1, 2.38, 0.34]} />
@@ -496,7 +667,7 @@ export function Product3DMesh({
         </group>
       ) : null}
 
-      {modelType === 't-shirt' ? (
+      {!resolvedGlbUrl && modelType === 't-shirt' ? (
         <group position={[0, 0.05, 0]} rotation={[0, -Math.PI * 0.32, 0]}>
           {(() => {
             const fabricColor =
@@ -568,7 +739,7 @@ export function Product3DMesh({
         </group>
       ) : null}
 
-      {modelType === 'keychain' ? (
+      {!resolvedGlbUrl && modelType === 'keychain' ? (
         <group key={`keychain-${aspectKey}`} position={[0, -0.25, 0]} rotation={[0, -Math.PI * 0.32, 0]}>
           {(() => {
             const [kW, kH] = keychainPrintSize;

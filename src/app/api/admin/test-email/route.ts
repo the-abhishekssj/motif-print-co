@@ -29,7 +29,7 @@ export async function POST() {
       product_title: 'Monolith 360° Ceramic Photo Mug',
       customer_name: 'Rohan Deshmukh (Sample)',
       customer_contact: '+91 98200 41200',
-      preferred_finish: 'Satin Matte Cream',
+      preferred_finish: '330ml Gloss Ceramic',
       message:
         'Hi Motif team, looking for 12 custom wrapped ceramic mugs with our studio photography. Could you share turnaround time and pricing?',
       status: 'new',
